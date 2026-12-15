@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול אר״ן</title>
 <meta name="claude:search" content="כלי לניהול אירוע רב נפגעים (אר״ן) בשטח: קליטת פצועים, מיון לפי דחיפות בצבעים אדום, צהוב, ירוק ושחור, תיעוד פעולות מצילות חיים עם שעה, ומעקב פינוי ויעד. בראש הדף תמונת מצב למפקד עם ספירת נפגעים, סד״כ רפואי ויכולת פינוי, וכפתור להפקת דיווח טקסט להעתקה. דומה ללוח טריאז' או טבלת ריכוז נפגעים.">
-<meta name="arn-build" content="35">
+<meta name="arn-build" content="36">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121410);--card:light-dark(#f3f4ef,#1c1f19);--ink:light-dark(#16180f,#eef0e8);--mut:light-dark(#5b6050,#a9ae9c);--line:light-dark(#d9dbd1,#33382c);--ol:#3d4a2a;--ol2:light-dark(#e6ead9,#262d1c);--red:#c8102e;--yel:#f2b705;--grn:#2e8b3a;--blk:#111;--blu:#1d5fbf}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -406,6 +406,16 @@ dialog::backdrop{background:#000a}
   <p id="qrInfo" style="margin:0;font-weight:700"></p>
   <div id="qrBox"></div>
   <p style="margin:0">הצוות החובר לוחץ אצלו על „קליטת פצוע (QR)” וסורק את הקוד. כל פרטי הפצוע, הטיפולים והזמנים יעברו אליו.</p>
+ </div>
+</dialog>
+
+<dialog id="evAskDlg">
+ <div class="dh"><h3>הפצוע מאירוע אחר</h3><button type="button" data-close>ביטול</button></div>
+ <div class="db">
+  <p id="evAskT" style="margin:0;font-weight:600"></p>
+  <button type="button" id="evAskNew" style="width:100%;background:var(--ol);color:#fff;border-color:var(--ol)"></button>
+  <p class="k" style="margin:0">האירוע הנוכחי יישמר ביומן האירועים.</p>
+  <button type="button" id="evAskAdd" style="width:100%"></button>
  </div>
 </dialog>
 
@@ -851,7 +861,6 @@ $('newFrm').addEventListener('submit',e=>{
  if(locOnly){meta.name=loc;meta.dtype=dt;meta.desc=ds;saveMeta()}
  else{if(Object.keys(cas).length||meta.start)archive();resetAll();meta.name=loc;meta.dtype=dt;meta.desc=ds;meta.start=Date.now();meta.eid=newId();saveMeta()}
  $('newDlg').close();if(pendAdd)open(null);
- if(pendImport){const o=pendImport;pendImport=null;importCas(o)}
 });
 
 render();
@@ -871,13 +880,13 @@ $('sync').textContent=window.Android?'נשמר בטלפון (עובד גם בל�
  }catch(e){}
 })();
 // ===== ניקוי נתונים שמגיעים מבחוץ (QR, שחזור גיבוי): רק שדות מוכרים, מספרים כמספרים, אורך מוגבל =====
-const sStr=(v,n)=>v==null?'':String(v).slice(0,n||300);
-const sNum=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
-const sOpt=v=>{if(v==null||v==='')return null;const x=Number(v);return Number.isFinite(x)?x:null};
-const sHM=v=>/^\d{1,2}:\d{2}$/.test(String(v||''))?String(v):'';
+const sStr=(v,n)=>typeof v==='string'||typeof v==='number'||typeof v==='boolean'?String(v).slice(0,n||300):'';
+const sNum=v=>{const x=typeof v==='number'||typeof v==='string'?Number(v):NaN;return Number.isFinite(x)?x:0};
+const sOpt=v=>{if(v==null||v===''||typeof v==='object')return null;const x=Number(v);return Number.isFinite(x)?x:null};
+const sHM=v=>typeof v==='string'&&/^\d{1,2}:\d{2}$/.test(v)?v:'';
 function cleanCas(src,keepId){
  src=src&&typeof src==='object'?src:{};const now=Date.now(),c={};
- if(keepId&&/^[a-z0-9]{4,30}$/.test(String(src.id||'')))c.id=String(src.id);
+ if(keepId&&typeof src.id==='string'&&/^[a-z0-9]{4,30}$/.test(src.id))c.id=src.id;
  c.n=Math.max(0,Math.floor(sNum(src.n)));c.tri=ORD.includes(src.tri)?src.tri:'u';
  c.tag=sStr(src.tag,20);c.name=sStr(src.name,80);c.cons=sStr(src.cons,30);c.mech=sStr(src.mech,300);c.note=sStr(src.note,500);
  c.means=sStr(src.means,40);c.dest=sStr(src.dest,80);c.out=sHM(src.out);c.hand=sHM(src.hand);c.desc=sStr(src.desc,200);
@@ -898,7 +907,7 @@ function cleanCas(src,keepId){
 const QV='ARN1:';
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 async function packCas(c){
- const o={v:1,from:(meta.name||'').trim(),at:Date.now(),c:{...c}};delete o.c.id;delete o.c.rk;
+ const o={v:1,from:(meta.name||'').trim(),at:Date.now(),ev:{name:(meta.name||'').trim(),dtype:meta.dtype||[],desc:meta.desc||'',start:meta.start||0,eid:meta.peid||meta.eid||''},c:{...c}};delete o.c.id;delete o.c.rk;
  const raw=new TextEncoder().encode(JSON.stringify(o));
  if(window.CompressionStream){try{const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return QV+'z'+b64(z)}catch(e){}}
  return QV+'j'+b64(raw);
@@ -920,7 +929,7 @@ async function showQR(c){
  $('qrInfo').textContent=`פצוע ${c.tag||c.n}${c.name?' · '+c.name:''} · ${T[c.tri]}`;
  $('qrDlg').showModal();
 }
-let scanStream=null,scanTo=0,pendImport=null;
+let scanStream=null,scanTo=0;
 const scanCv=document.createElement('canvas');
 function decodeQR(src,w,h,both,max){
  const s=Math.min(1,(max||900)/Math.max(w,h));scanCv.width=Math.max(1,w*s|0);scanCv.height=Math.max(1,h*s|0);
@@ -935,7 +944,7 @@ function scanLoop(){
  scanTo=setTimeout(scanLoop,160);
 }
 async function openScan(){
- pendImport=null;$('scanSt').textContent='מכוונים את המצלמה אל הקוד';$('scanFileL').hidden=true;$('scanCap').hidden=true;$('scanV').hidden=false;
+ $('scanSt').textContent='מכוונים את המצלמה אל הקוד';$('scanFileL').hidden=true;$('scanCap').hidden=true;$('scanV').hidden=false;
  $('scanDlg').showModal();
  try{
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))throw 0;
@@ -973,12 +982,35 @@ async function gotScan(t){
  try{o=await unpackCas(t)}catch(e){$('scanSt').textContent='הקוד לא תקין – נסו לסרוק שוב';setTimeout(()=>{if($('scanDlg').open&&!scanStream)openScan()},1500);return}
  if(navigator.vibrate)try{navigator.vibrate(120)}catch(_){}
  $('scanDlg').close();
- if(!Object.keys(cas).length&&!meta.start){pendImport=o;toast('קודם פותחים אירוע – אחר כך הפצוע ייקלט');openNew(false);return}
- importCas(o);
+ if(dupOf(o)){importCas(o);return}
+ const ev=cleanEv(o.ev,sStr(o.from,80).trim()),has=Object.keys(cas).length||meta.start;
+ if(!has){if(ev)adoptEv(ev);importCas(o);if(ev)toast(`נפתח אירוע: ${meta.name||'ללא מיקום'} · פצוע נקלט`);return}
+ if(!ev||!ev.eid||ev.eid===(meta.peid||meta.eid)){importCas(o);return}
+ askEv=[o,ev];
+ $('evAskT').textContent=`הפצוע שנסרק שייך לאירוע „${ev.name||'ללא מיקום'}”${descOf(ev)?' ('+descOf(ev)+')':''}. אצלך פתוח עכשיו האירוע „${(meta.name||'').trim()||'ללא מיקום'}”.`;
+ $('evAskNew').textContent=`מעבר לאירוע „${ev.name||'ללא מיקום'}” וקליטת הפצוע`;
+ $('evAskAdd').textContent='הוספת הפצוע לאירוע הנוכחי';
+ $('evAskDlg').showModal();
 }
+// אירוע שמגיע עם הפצוע ב־QR: אצל המקבל נפתח אותו אירוע (מזוהה לפי eid של האירוע המקורי)
+let askEv=null;
+function cleanEv(e,from){
+ if(!e||typeof e!=='object')return from?{name:from,dtype:[],desc:'',start:0,eid:''}:null;
+ const st=sNum(e.start),eid=sStr(e.eid,40);
+ return{name:sStr(e.name,80).trim()||from,dtype:Array.isArray(e.dtype)?e.dtype.slice(0,10).map(x=>sStr(x,40)).filter(Boolean):[],desc:sStr(e.desc,200),start:st>0&&st<=Date.now()?st:0,eid:/^[a-z0-9]{4,30}$/.test(eid)?eid:''};
+}
+function adoptEv(ev){
+ if(Object.keys(cas).length||meta.start)archive();
+ resetAll();meta.name=ev.name||'';meta.dtype=ev.dtype;meta.desc=ev.desc;meta.start=ev.start||Date.now();meta.eid=newId();meta.peid=ev.eid;saveMeta();
+}
+$('evAskNew').addEventListener('click',()=>{const a=askEv;askEv=null;$('evAskDlg').close();if(!a)return;adoptEv(a[1]);importCas(a[0]);toast(`עברת לאירוע: ${meta.name||'ללא מיקום'} · פצוע נקלט`)});
+$('evAskAdd').addEventListener('click',()=>{const a=askEv;askEv=null;$('evAskDlg').close();if(a)importCas(a[0])});
+$('evAskDlg').addEventListener('close',()=>{if(askEv){askEv=null;toast('הקליטה בוטלה – אפשר לסרוק שוב')}});
+const rkOf=o=>{const src=o.c&&typeof o.c==='object'?o.c:{};return sStr(o.from,80).trim()+'|'+sNum(src.at)+'|'+sNum(src.n)};
+const dupOf=o=>{const rk=rkOf(o);return Object.values(cas).find(x=>x.rk===rk)};
 function importCas(o){
- const t=Date.now(),src=o.c&&typeof o.c==='object'?o.c:{},from=sStr(o.from,80).trim(),rk=from+'|'+sNum(src.at)+'|'+sNum(src.n);
- const ex=Object.values(cas).find(x=>x.rk===rk);
+ const t=Date.now(),src=o.c&&typeof o.c==='object'?o.c:{},from=sStr(o.from,80).trim(),rk=rkOf(o);
+ const ex=dupOf(o);
  if(ex){toast('הפצוע הזה כבר נקלט');open(ex);return}
  const c=norm(cleanCas(src));
  c.id=t.toString(36)+Math.random().toString(36).slice(2,6);
