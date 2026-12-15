@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול אר״ן</title>
 <meta name="claude:search" content="כלי לניהול אירוע רב נפגעים (אר״ן) בשטח: קליטת פצועים, מיון לפי דחיפות בצבעים אדום, צהוב, ירוק ושחור, תיעוד פעולות מצילות חיים עם שעה, ומעקב פינוי ויעד. בראש הדף תמונת מצב למפקד עם ספירת נפגעים, סד״כ רפואי ויכולת פינוי, וכפתור להפקת דיווח טקסט להעתקה. דומה ללוח טריאז' או טבלת ריכוז נפגעים.">
-<meta name="arn-build" content="38">
+<meta name="arn-build" content="39">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121410);--card:light-dark(#f3f4ef,#1c1f19);--ink:light-dark(#16180f,#eef0e8);--mut:light-dark(#5b6050,#a9ae9c);--line:light-dark(#d9dbd1,#33382c);--ol:#3d4a2a;--ol2:light-dark(#e6ead9,#262d1c);--red:#c8102e;--yel:#f2b705;--grn:#2e8b3a;--blk:#111;--blu:#1d5fbf}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -386,6 +386,16 @@ dialog::backdrop{background:#000a}
  <div class="df"><button type="button" class="sv" id="endCopy">העתקת הטבלה המלאה (לאקסל)</button></div>
 </dialog>
 
+<dialog id="endAskDlg">
+ <div class="dh"><h3>סיום האירוע</h3><button type="button" data-close>ביטול</button></div>
+ <div class="db">
+  <p id="endAskT" style="margin:0;font-weight:600"></p>
+  <p id="endAskW" style="margin:0;color:var(--red);font-weight:700" hidden></p>
+  <p class="k" style="margin:0">אפשר לחזור לאירוע בכל רגע דרך „יומן אירועים” ← „החזרת האירוע למסך”.</p>
+ </div>
+ <div class="df"><button type="button" class="sv" id="endAskGo" style="background:var(--red);border-color:var(--red)">סיום האירוע וניקוי המסך</button></div>
+</dialog>
+
 <dialog id="exitDlg">
  <div class="dh"><h3>יציאה מהאפליקציה</h3><button type="button" data-close>ביטול</button></div>
  <div class="db">
@@ -665,9 +675,10 @@ const autoSoon=()=>{if(asOff)return;clearTimeout(asT);asT=setTimeout(autoSave,35
 function commit(){autoSave(true);dlg.close()}
 dlg.addEventListener('close',()=>{autoSave();asOff=true});
 $('handBtn').addEventListener('click',()=>{cur.hand=cur.hand?'':hm(Date.now());paintDlg();if(cur.hand){const c=cur;commit();showQR(c)}});
+const apkTxt=()=>Android.apk?String(Android.apk()):Android.exit?'37–38':'ישנה (לפני 37) – צריך להתקין את קובץ ה־APK החדש';
 if(window.Android&&Android.getSrc){
  $('updBtn').hidden=false;
- $('updBtn').addEventListener('click',()=>{$('updVer').textContent='גרסה מותקנת: '+Android.build();$('updSrc').value=Android.getSrc();$('updDlg').showModal()});
+ $('updBtn').addEventListener('click',()=>{$('updVer').textContent=`גרסת מסכים: ${Android.build()} · גרסת אפליקציה (APK): ${apkTxt()}`;$('updSrc').value=Android.getSrc();$('updDlg').showModal()});
  $('updGo').addEventListener('click',()=>{Android.setSrc($('updSrc').value.trim());Android.checkUpdate();$('updDlg').close()});
 }
 const TABS=[['פרטים','#trp'],['גוף','#bodyB'],['X','section[data-s="X"]'],['C','section[data-s="C"]'],['בדיקות','section[data-s="C"] .vit'],['פרוצדורות','section[data-s="C"] .sub'],['A','section[data-s="A"]'],['R','section[data-s="R"]'],['E','section[data-s="E"]'],['תרופות','#frm [data-a="שיכוך כאבים"]'],['פינוי','#handBtn']];
@@ -848,7 +859,7 @@ function renderEnd(){
  renderCtl();ctlLast=Date.now();
  const all=list(),cnt=t=>all.filter(c=>c.tri===t).length,out=all.filter(c=>c.out).length;
  $('endSt').textContent=meta.end?`האירוע הסתיים ב־${hm(meta.end)}`+(meta.start?` · משך ${Math.floor((meta.end-meta.start)/60000)} דק׳`:''):'האירוע עדיין פעיל';
- $('endGo').hidden=!list().length&&!meta.start;$('endGo').textContent=endLbl();endArm=0;$('endUndo').hidden=!meta.end;
+ $('endGo').hidden=!list().length&&!meta.start;$('endGo').textContent=endLbl();$('endUndo').hidden=true;
  $('endSum').textContent=`${meta.name?meta.name+' · ':''}${descOf(meta)?descOf(meta)+' · ':''}סך נפגעים ${all.length} — דחוף ${cnt('u')}, בינוני ${cnt('d')}, קל ${cnt('m')}, חלל ${cnt('x')} · פונו ${all.filter(c=>c.out&&!c.hand).length}, הועברו לצוות חובר ${all.filter(c=>c.hand).length}, ממתינים ${all.filter(c=>!c.out&&!c.hand).length}`;
  $('endTbl').innerHTML=`<thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${all.length?all.map(c=>`<tr>${rowVals(c).map((v,i)=>`<td data-l="${COLS[i]}">${i===2?`<span class="bd ${c.tri}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${COLS.length}">אין נפגעים רשומים</td></tr>`}</tbody>`;
 }
@@ -858,20 +869,25 @@ async function copyText(t,btn,lbl){
  setTimeout(()=>btn.textContent=lbl,2000);
 }
 $('endBtn').addEventListener('click',()=>{renderEnd();$('endFull').open=!!meta.end;$('endDlg').showModal();$('endDlg').scrollTop=0});
-let endArm=0;const endLbl=()=>meta.end?'שמירה ביומן וניקוי המסך':'סיום האירוע וניקוי המסך';
-$('endGo').addEventListener('click',e=>{
- if(Date.now()-endArm>4000){endArm=Date.now();const w=list().filter(c=>!c.out&&!c.hand),tq=w.reduce((s,c)=>s+tqActive(c).length,0);
-  e.target.textContent='לחיצה נוספת לאישור'+(w.length?` · עדיין ${w.length} ממתינים`:'')+(tq?` · ${tq} חסמים פעילים`:'');setTimeout(()=>{e.target.textContent=endLbl()},4000);return}
- endArm=0;if(!meta.end)meta.end=Date.now();archive();const id=meta.eid;
- resetAll();$('endDlg').close();toast('האירוע נשמר ביומן האירועים – המסך מוכן לאירוע הבא');
+const endLbl=()=>'סיום האירוע וניקוי המסך';
+function endNow(){
+ if(!meta.end)meta.end=Date.now();archive();const id=meta.eid;
+ resetAll();for(const d of document.querySelectorAll('dialog[open]'))d.close();toast('האירוע נשמר ביומן האירועים – המסך מוכן לאירוע הבא');
  renderLog();const d=$('logList').querySelector(`[data-lid="${id}"] details`);if(d)d.open=true;$('logDlg').showModal();
+}
+$('endGo').addEventListener('click',()=>{
+ const all=list(),w=all.filter(c=>!c.out&&!c.hand),tq=w.reduce((s,c)=>s+tqActive(c).length,0);
+ $('endAskT').textContent=`האירוע „${(meta.name||'').trim()||'ללא מיקום'}” (${all.length} נפגעים) יישמר ביומן האירועים, והמסך יתנקה לאירוע הבא.`;
+ $('endAskW').hidden=!w.length;$('endAskW').textContent=w.length?`שימו לב: ${w.length} פצועים עדיין ממתינים לפינוי`+(tq?` ויש ${tq} חסמי עורקים פעילים (ההתראות עליהם יבוטלו)`:'')+'.':'';
+ $('endAskDlg').showModal();
 });
+$('endAskGo').addEventListener('click',endNow);
 $('endUndo').addEventListener('click',()=>{meta.end=null;saveMeta();renderEnd()});
 $('endCopy').addEventListener('click',e=>copyText(tsv(),e.target,'העתקת הטבלה המלאה (לאקסל)'));
 // יציאה: סוגרת את האפליקציה כולה (רק בגרסת ה־APK שיודעת לעשות את זה)
 if(window.Android){
  $('exitBtn').hidden=false;
- $('exitBtn').addEventListener('click',()=>{if(!Android.exit){toast('כדי שכפתור היציאה יעבוד צריך להתקין את קובץ ה־APK החדש (גרסה 37 ומעלה)',true);return}const n=list().filter(c=>!c.out&&!c.hand).reduce((s,c)=>s+tqActive(c).length,0);
+ $('exitBtn').addEventListener('click',()=>{if(!Android.exit){toast('גרסת האפליקציה (APK) בטלפון ישנה. כדי שהיציאה תעבוד – מתקינים את הקובץ ARN-Manager.apk האחרון שנשלח (מעל הקיימת).',true);return}const n=list().filter(c=>!c.out&&!c.hand).reduce((s,c)=>s+tqActive(c).length,0);
   $('exitTq').hidden=!n;$('exitTq').textContent=n?`יש ${n} חסמי עורקים פעילים – התראת הרטט על החסם תמשיך לפעול גם כשהאפליקציה סגורה.`:'';$('exitDlg').showModal()});
  $('exitGo').addEventListener('click',()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();lsSave();Android.exit()});
 }
@@ -984,6 +1000,8 @@ $('newFrm').addEventListener('submit',e=>{
  $('newDlg').close();if(pendAdd)open(null);
 });
 
+// אירוע שהסתיים בגרסה קודמת ונשאר על המסך – עובר ליומן והמסך מתנקה
+if(meta.end&&(Object.keys(cas).length||meta.start)){archive();resetAll();setTimeout(()=>toast('האירוע שהסתיים נשמר ביומן האירועים – המסך נוקה'),400)}
 render();
 $('sync').textContent=window.Android?'נשמר בטלפון (עובד גם בלי קליטה)':'שמירה במכשיר זה';
 (async()=>{
