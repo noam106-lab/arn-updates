@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול אר״ן</title>
 <meta name="claude:search" content="כלי לניהול אירוע רב נפגעים (אר״ן) בשטח: קליטת פצועים, מיון לפי דחיפות בצבעים אדום, צהוב, ירוק ושחור, תיעוד פעולות מצילות חיים עם שעה, ומעקב פינוי ויעד. בראש הדף תמונת מצב למפקד עם ספירת נפגעים, סד״כ רפואי ויכולת פינוי, וכפתור להפקת דיווח טקסט להעתקה. דומה ללוח טריאז' או טבלת ריכוז נפגעים.">
-<meta name="arn-build" content="37">
+<meta name="arn-build" content="38">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121410);--card:light-dark(#f3f4ef,#1c1f19);--ink:light-dark(#16180f,#eef0e8);--mut:light-dark(#5b6050,#a9ae9c);--line:light-dark(#d9dbd1,#33382c);--ol:#3d4a2a;--ol2:light-dark(#e6ead9,#262d1c);--red:#c8102e;--yel:#f2b705;--grn:#2e8b3a;--blk:#111;--blu:#1d5fbf}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -377,7 +377,7 @@ dialog::backdrop{background:#000a}
   <div id="ctlAl"></div>
   <div class="scroll"><table class="et ctl" id="ctlTbl"></table></div>
   <p id="ctlRes" class="ctlk"></p>
-  <div class="est"><span id="endSt"></span><button type="button" id="endGo">סיום האירוע ועצירת השעון</button><button type="button" id="endUndo" style="background:var(--card);color:inherit;border-color:var(--line)">המשך אירוע</button></div>
+  <div class="est"><span id="endSt"></span><button type="button" id="endGo">סיום האירוע וניקוי המסך</button><button type="button" id="endUndo" style="background:var(--card);color:inherit;border-color:var(--line)">המשך אירוע</button></div>
   <details id="endFull"><summary>טבלת ריכוז מלאה (לסוף האירוע ולאקסל)</summary>
    <p id="endSum" style="margin:8px 0"></p>
    <div class="scroll"><table class="et" id="endTbl"></table></div>
@@ -848,7 +848,7 @@ function renderEnd(){
  renderCtl();ctlLast=Date.now();
  const all=list(),cnt=t=>all.filter(c=>c.tri===t).length,out=all.filter(c=>c.out).length;
  $('endSt').textContent=meta.end?`האירוע הסתיים ב־${hm(meta.end)}`+(meta.start?` · משך ${Math.floor((meta.end-meta.start)/60000)} דק׳`:''):'האירוע עדיין פעיל';
- $('endGo').hidden=!!meta.end;$('endUndo').hidden=!meta.end;
+ $('endGo').hidden=!list().length&&!meta.start;$('endGo').textContent=endLbl();endArm=0;$('endUndo').hidden=!meta.end;
  $('endSum').textContent=`${meta.name?meta.name+' · ':''}${descOf(meta)?descOf(meta)+' · ':''}סך נפגעים ${all.length} — דחוף ${cnt('u')}, בינוני ${cnt('d')}, קל ${cnt('m')}, חלל ${cnt('x')} · פונו ${all.filter(c=>c.out&&!c.hand).length}, הועברו לצוות חובר ${all.filter(c=>c.hand).length}, ממתינים ${all.filter(c=>!c.out&&!c.hand).length}`;
  $('endTbl').innerHTML=`<thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${all.length?all.map(c=>`<tr>${rowVals(c).map((v,i)=>`<td data-l="${COLS[i]}">${i===2?`<span class="bd ${c.tri}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${COLS.length}">אין נפגעים רשומים</td></tr>`}</tbody>`;
 }
@@ -858,13 +858,20 @@ async function copyText(t,btn,lbl){
  setTimeout(()=>btn.textContent=lbl,2000);
 }
 $('endBtn').addEventListener('click',()=>{renderEnd();$('endFull').open=!!meta.end;$('endDlg').showModal();$('endDlg').scrollTop=0});
-$('endGo').addEventListener('click',()=>{meta.end=Date.now();archive();saveMeta();renderEnd();$('endFull').open=true;$('endSt').textContent+=' · נשמר ביומן האירועים ✓'});
+let endArm=0;const endLbl=()=>meta.end?'שמירה ביומן וניקוי המסך':'סיום האירוע וניקוי המסך';
+$('endGo').addEventListener('click',e=>{
+ if(Date.now()-endArm>4000){endArm=Date.now();const w=list().filter(c=>!c.out&&!c.hand),tq=w.reduce((s,c)=>s+tqActive(c).length,0);
+  e.target.textContent='לחיצה נוספת לאישור'+(w.length?` · עדיין ${w.length} ממתינים`:'')+(tq?` · ${tq} חסמים פעילים`:'');setTimeout(()=>{e.target.textContent=endLbl()},4000);return}
+ endArm=0;if(!meta.end)meta.end=Date.now();archive();const id=meta.eid;
+ resetAll();$('endDlg').close();toast('האירוע נשמר ביומן האירועים – המסך מוכן לאירוע הבא');
+ renderLog();const d=$('logList').querySelector(`[data-lid="${id}"] details`);if(d)d.open=true;$('logDlg').showModal();
+});
 $('endUndo').addEventListener('click',()=>{meta.end=null;saveMeta();renderEnd()});
 $('endCopy').addEventListener('click',e=>copyText(tsv(),e.target,'העתקת הטבלה המלאה (לאקסל)'));
 // יציאה: סוגרת את האפליקציה כולה (רק בגרסת ה־APK שיודעת לעשות את זה)
-if(window.Android&&Android.exit){
+if(window.Android){
  $('exitBtn').hidden=false;
- $('exitBtn').addEventListener('click',()=>{const n=list().filter(c=>!c.out&&!c.hand).reduce((s,c)=>s+tqActive(c).length,0);
+ $('exitBtn').addEventListener('click',()=>{if(!Android.exit){toast('כדי שכפתור היציאה יעבוד צריך להתקין את קובץ ה־APK החדש (גרסה 37 ומעלה)',true);return}const n=list().filter(c=>!c.out&&!c.hand).reduce((s,c)=>s+tqActive(c).length,0);
   $('exitTq').hidden=!n;$('exitTq').textContent=n?`יש ${n} חסמי עורקים פעילים – התראת הרטט על החסם תמשיך לפעול גם כשהאפליקציה סגורה.`:'';$('exitDlg').showModal()});
  $('exitGo').addEventListener('click',()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();lsSave();Android.exit()});
 }
@@ -907,7 +914,7 @@ function archive(){
  if(!meta.eid)meta.eid=newId();
  if(!meta.end)meta.end=Date.now();
  const arr=list();
- const e={id:meta.eid,loc:(meta.name||'').trim()||'ללא מיקום',desc:descOf(meta),start:meta.start||(arr.length?Math.min(...arr.map(c=>c.at)):meta.end),end:meta.end,doc:meta.doc||0,para:meta.para||0,med:meta.med||0,white:meta.white||0,atan:meta.atan||0,air:meta.air||0,cas:arr};
+ const e={id:meta.eid,loc:(meta.name||'').trim()||'ללא מיקום',desc:descOf(meta),name:meta.name||'',dtype:meta.dtype||[],rdesc:meta.desc||'',peid:meta.peid||'',eta:meta.eta||'',start:meta.start||(arr.length?Math.min(...arr.map(c=>c.at)):meta.end),end:meta.end,doc:meta.doc||0,para:meta.para||0,med:meta.med||0,white:meta.white||0,atan:meta.atan||0,air:meta.air||0,cas:arr};
  log[e.id]=e;lgSave();if(db)db.doc('events/'+e.id).set(e).catch(err);
 }
 const tblHTML=arr=>`<thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${arr.length?arr.map(c=>`<tr>${rowVals(c).map((v,i)=>`<td data-l="${COLS[i]}">${i===2?`<span class="bd ${esc(c.tri)}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${COLS.length}">אין נפגעים רשומים</td></tr>`}</tbody>`;
@@ -915,19 +922,38 @@ const tsvOf=arr=>[COLS,...arr.map(rowVals)].map(r=>r.map(v=>String(v).replace(/[
 function renderLog(){
  const L=Object.values(log).sort((a,b)=>b.end-a.end);
  $('logList').innerHTML=L.length?L.map(e=>{const cs=e.cas||[],cnt=t=>cs.filter(c=>c.tri===t).length,id=esc(e.id);
-  return `<div class="lg"><details><summary><b>${esc(e.loc)}</b>${e.desc?`<span>${esc(e.desc)}</span>`:''}<span>${dmy(e.start)} · ${hm(e.start)}–${hm(e.end)} · ${cs.length} נפגעים (דחוף ${cnt('u')}, בינוני ${cnt('d')}, קל ${cnt('m')}, חלל ${cnt('x')})</span></summary>
+  const outN=cs.filter(c=>c.out&&!c.hand).length,handN=cs.filter(c=>c.hand).length,dst={};for(const c of cs)if(c.out&&!c.hand){const k=c.dest||'ללא יעד';dst[k]=(dst[k]||0)+1}
+  const mins=e.end&&e.start?Math.round((e.end-e.start)/60000):0;
+  return `<div class="lg" data-lid="${id}"><details><summary><b>${esc(e.loc)}</b>${e.desc?`<span>${esc(e.desc)}</span>`:''}<span>${dmy(e.start)} · ${hm(e.start)}–${hm(e.end)} · ${cs.length} נפגעים (דחוף ${cnt('u')}, בינוני ${cnt('d')}, קל ${cnt('m')}, חלל ${cnt('x')})</span></summary>
+  <p class="k"><b>סיכום:</b> משך ${mins>=60?Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0')+' שעות':mins+' דק׳'} · פונו ${outN}${Object.keys(dst).length?' ('+Object.entries(dst).map(([k,v])=>esc(k)+' '+v).join(', ')+')':''} · הועברו לצוות חובר ${handN} · לא פונו ${cs.length-outN-handN}</p>
   <p class="k">סד״כ רפואי: רופאים ${+e.doc||0}, פרמדיקים ${+e.para||0}, חובשים ${+e.med||0} · יכולת פינוי: לבן ${+e.white||0}, אט״ן ${+e.atan||0}, אווירי ${+e.air||0}</p>
   <div class="scroll"><table class="et">${tblHTML(cs)}</table></div>
-  <div class="lb"><button type="button" data-lc="${id}">העתקת הטבלה (לאקסל)</button></div></details><label class="sld"><span>החליקו שמאלה למחיקה ←</span><input type="range" min="0" max="100" value="0" data-ls="${id}" aria-label="החלקה למחיקת האירוע מהיומן"></label></div>`}).join('')
+  <div class="lb"><button type="button" data-lc="${id}">העתקת הטבלה (לאקסל)</button><button type="button" data-lr="${id}">החזרת האירוע למסך</button></div></details><label class="sld"><span>החליקו שמאלה למחיקה ←</span><input type="range" min="0" max="100" value="0" data-ls="${id}" aria-label="החלקה למחיקת האירוע מהיומן"></label></div>`}).join('')
   :'<p class="k">היומן ריק. אירוע נשמר כאן כשלוחצים “סיום האירוע” או כשפותחים אירוע חדש.</p>';
 }
 $('logBtn').addEventListener('click',()=>{renderLog();$('logDlg').showModal()});
+// החזרת אירוע מהיומן למסך (למשל אם נסגר בטעות). כשייסגר שוב – יישמר באותה רשומה ביומן.
+function restoreEv(id){
+ const e=log[id];if(!e)return;
+ if(Object.keys(cas).length||meta.start)archive();
+ resetAll();
+ for(const c of e.cas||[])if(c&&c.id)cas[c.id]=JSON.parse(JSON.stringify(c));
+ meta={name:e.name!=null?e.name:(e.loc==='ללא מיקום'?'':e.loc||''),dtype:Array.isArray(e.dtype)?e.dtype:[],desc:e.rdesc!=null?e.rdesc:(e.dtype?'':e.desc||''),start:e.start||Date.now(),end:null,eid:e.id,peid:e.peid||'',
+  doc:+e.doc||0,para:+e.para||0,med:+e.med||0,white:+e.white||0,atan:+e.atan||0,air:+e.air||0,eta:e.eta||''};
+ delete log[id];lgSave();lsSave();render();
+ if(db){Object.values(cas).forEach(c=>db.doc('casualties/'+c.id).set(c).catch(err));db.doc('meta/status').set({...meta}).catch(err);db.doc('events/'+id).delete().catch(err)}
+ $('logDlg').close();toast(`האירוע „${meta.name||'ללא מיקום'}” הוחזר למסך`);
+}
 const delEv=id=>{delete log[id];lgSave();if(db)db.doc('events/'+id).delete().catch(err);renderLog()};
 $('logList').addEventListener('change',e=>{const r=e.target.closest('[data-ls]');if(!r)return;if(+r.value>=92)delEv(r.dataset.ls);else r.value=0});
 $('logList').addEventListener('pointerup',e=>{const r=e.target.closest('[data-ls]');if(r&&+r.value<92)setTimeout(()=>{if(r.isConnected&&+r.value<92)r.value=0},50)});
 $('logList').addEventListener('click',e=>{
  const c=e.target.closest('[data-lc]'),d=e.target.closest('[data-ld]'),y=e.target.closest('[data-ly]');
  if(c){const ev=log[c.dataset.lc];if(ev)copyText(tsvOf(ev.cas||[]),c,'העתקת הטבלה (לאקסל)')}
+ const rb=e.target.closest('[data-lr]');if(rb){
+  const busy=Object.keys(cas).length||meta.start;
+  if(Date.now()-(+rb.dataset.arm||0)>4000){rb.dataset.arm=Date.now();rb.textContent=busy?'לחיצה נוספת – האירוע הנוכחי יישמר ביומן':'לחיצה נוספת לאישור';setTimeout(()=>{if(rb.isConnected)rb.textContent='החזרת האירוע למסך'},4000);return}
+  restoreEv(rb.dataset.lr)}
  if(d){const q=[...$('logList').querySelectorAll('[data-lq]')].find(x=>x.dataset.lq===d.dataset.ld);if(q)q.classList.add('on')}
  if(y){const id=y.dataset.ly;delete log[id];lgSave();if(db)db.doc('events/'+id).delete().catch(err);renderLog()}
 });
