@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ניהול אר״ן</title>
+<meta name="claude:search" content="כלי לניהול אירוע רב נפגעים (אר״ן) בשטח: קליטת פצועים, מיון לפי דחיפות בצבעים אדום, צהוב, ירוק ושחור, תיעוד פעולות מצילות חיים עם שעה, ומעקב פינוי ויעד. בראש הדף תמונת מצב למפקד עם ספירת נפגעים, סד״כ רפואי ויכולת פינוי, וכפתור להפקת דיווח טקסט להעתקה. דומה ללוח טריאז' או טבלת ריכוז נפגעים.">
+<meta name="arn-build" content="30">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121410);--card:light-dark(#f3f4ef,#1c1f19);--ink:light-dark(#16180f,#eef0e8);--mut:light-dark(#5b6050,#a9ae9c);--line:light-dark(#d9dbd1,#33382c);--ol:#3d4a2a;--ol2:light-dark(#e6ead9,#262d1c);--red:#c8102e;--yel:#f2b705;--grn:#2e8b3a;--blk:#111;--blu:#1d5fbf}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ol);color:#fff;padding:14px 0 18px}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:800}
+#evName{background:transparent;border:0;border-bottom:1px dashed #ffffff80;color:#fff;font-size:17px;padding:4px 0;width:min(320px,100%)}
+#evName::placeholder{color:#ffffffb0}
+.clock{font-size:15px;opacity:.9}
+.clock b{font-size:22px;font-variant-numeric:tabular-nums}
+.hbtn{display:flex;gap:8px;flex-wrap:wrap}
+header button{background:#ffffff1a;border-color:#ffffff50;color:#fff}
+header button.pri{background:#fff;color:var(--ol);border-color:#fff}
+#sync{font-size:13px;opacity:.85}
+.evd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;font-size:15px}
+header .evd button{min-height:36px;font-size:14px;padding:0 10px}
+</style>
+<header>
+ <div class="wrap">
+  <div>
+   <h1>ניהול אר״ן</h1>
+   <input id="evName" placeholder="מיקום האירוע" aria-label="מיקום האירוע">
+   <div class="evd"><span id="evDesc"></span><button type="button" id="evEdit">פרטי האירוע</button></div>
+  </div>
+  <div class="clock">זמן מתחילת האירוע <b id="elapsed">—</b><div id="sync">טוען…</div></div>
+  <div class="hbtn"><button id="newBtn">אירוע חדש</button><button class="pri" id="addBtn">+ פצוע חדש</button><button id="repBtn">דיווח לממונה</button><button id="endBtn">סוף אירוע</button><button id="logBtn">יומן אירועים</button><button id="setBtn">הגדרות</button></div>
+ </div>
+</header>
+
+<style>
+.tri{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.tri button{border:0;border-radius:0;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;font-weight:700}
+.tri button b{font-size:clamp(36px,9vw,60px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.tri button small{font-size:13px;font-weight:500;opacity:.9}
+.tri .u{background:var(--red)}.tri .d{background:var(--yel);color:#1a1400}.tri .m{background:var(--grn)}.tri .x{background:var(--blk)}
+.tri button[aria-pressed=true]{box-shadow:inset 0 -8px 0 #ffffffd0}
+.tri .d[aria-pressed=true]{box-shadow:inset 0 -8px 0 #1a1400}
+.sum{background:var(--ol2);padding:12px 0}
+.sum .wrap{display:flex;flex-wrap:wrap;gap:6px 28px;font-size:16px}
+.sum b{font-size:22px;font-variant-numeric:tabular-nums}
+.sum .warn b{color:var(--red)}
+</style>
+<section class="tri" id="tri" aria-label="נפגעים לפי דחיפות"></section>
+<div class="sum"><div class="wrap" id="sum"></div></div>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:18px 0}
+.res fieldset{border:1px solid var(--line);border-radius:14px;margin:0;padding:10px 14px 12px}
+.res legend{font-weight:700;padding:0 6px}
+.stp{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.stp span{flex:1}
+.stp output{width:2.2em;text-align:center;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.stp button{width:44px;padding:0;font-size:22px}
+.res label.eta{display:flex;gap:8px;align-items:center;padding-top:6px}
+.res input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+</style>
+<div class="wrap res">
+ <fieldset id="force"><legend>סד״כ רפואי בזירה</legend></fieldset>
+ <fieldset id="evac"><legend>יכולת פינוי זמינה</legend><label class="eta">תגבורת / זמן הגעה <input id="eta" placeholder="למשל: מסוק +15 דק'"></label></fieldset>
+</div>
+
+<style>
+.lh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 10px}
+.lh h2{margin:0;font-size:26px;line-height:1.1}
+.lh label{display:flex;gap:6px;align-items:center;font-size:15px}
+.lh input{width:22px;height:22px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;padding-bottom:40px}
+.cas{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
+.cas.done{opacity:.62}
+.ch{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff}
+.ch.u{background:var(--red)}.ch.d{background:var(--yel);color:#1a1400}.ch.m{background:var(--grn)}.ch.x{background:var(--blk)}
+.ch .num{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.ch .nm{flex:1;font-weight:600;overflow-wrap:anywhere}
+.ch .tg{font-size:13px;font-weight:700;border:1px solid currentColor;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.cb{padding:10px 12px;display:grid;gap:6px;flex:1}
+.cb p{margin:0;overflow-wrap:anywhere}
+.cb .k{color:var(--mut);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:14px;border-radius:99px;padding:2px 10px;background:var(--ol2);border:1px solid var(--line)}
+.chip i{font-style:normal;color:var(--mut);margin-inline-start:4px;font-variant-numeric:tabular-nums}
+.cf{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.cas.hand{border-color:var(--blu);background:light-dark(#e6eefb,#16233a)}
+.ch.hb{background:var(--blu);color:#fff}
+.cf .hd,#handBtn.on{background:var(--blu);color:#fff;border-color:var(--blu)}
+.cf .hd{flex-basis:100%}
+.cf button{flex:1}
+.cf .go{background:var(--ol);color:#fff;border-color:var(--ol)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:36px 10px;border:2px dashed var(--line);border-radius:14px}
+.note{font-size:13px;color:var(--mut);padding:0 0 28px}
+</style>
+<main class="wrap">
+ <div class="lh"><h2 id="lt">ריכוז נפגעים ופינוי</h2><label><input type="checkbox" id="hideDone"> הסתר מפונים</label></div>
+ <div id="list"></div>
+ <p class="note"><button type="button" id="updBtn" hidden style="margin-inline-end:8px">עדכונים</button>כלי עזר לתיעוד ושליטה. אינו טופס רשמי של צה״ל ואינו מחליף את נהלי היחידה, טופס 101 או הנחיות הגורם הרפואי הבכיר בזירה.</p>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,100% - 20px);max-height:calc(100% - 20px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#000a}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--ol);color:#fff;position:sticky;top:0;z-index:1}
+.dh h3{margin:0;font-size:22px}
+.dh button{background:transparent;color:#fff;border-color:#ffffff60}
+.db{padding:14px 16px;display:grid;gap:14px}
+.db label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.db input,.db select,.db textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-weight:400}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+.trp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.trp button{color:#fff;border:3px solid transparent;font-size:15px;line-height:1.2;padding:4px}
+.trp .u{background:var(--red)}.trp .d{background:var(--yel);color:#1a1400}.trp .m{background:var(--grn)}.trp .x{background:var(--blk)}
+.trp button[aria-pressed=true]{border-color:var(--ink);outline:2px solid var(--bg);outline-offset:-5px}
+.qa{display:flex;flex-wrap:wrap;gap:6px}
+.qa button{min-height:40px;font-size:14px;font-weight:500;border-radius:99px}
+.pain{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;display:grid;gap:8px;background:var(--card)}
+.pain[hidden],.free[hidden]{display:none}
+.pain .pt{font-weight:600;font-size:15px}
+.pain .qa button[aria-pressed=true],.qa button[aria-expanded=true]{background:var(--ol);color:#fff;border-color:var(--ol)}
+#fDose.bad{border-color:var(--red);outline:2px solid var(--red)}
+.free span{align-self:center;font-weight:600;white-space:nowrap}
+.tot{font-size:14px;font-weight:600}
+.xs{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px}
+.xs h4{margin:0;display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.2}
+.xs h4 b,.xl>b{border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none;font-weight:800}
+.xs h4 b{width:34px;height:34px;font-size:18px}
+.xs.x{background:light-dark(#fbe4e7,#3a1a1e);border-color:light-dark(#eaa9b2,#6b2b33)}
+.xs .sub{font-size:13px;color:var(--mut);font-weight:700}
+.xs .chips:empty{display:none}
+#dlg .dh{flex-wrap:wrap;row-gap:8px}
+.tabs{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px 2px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:40px;padding:0 12px;border-radius:99px;font-size:15px;background:#ffffff1f;border-color:#ffffff55;color:#fff}
+.tabs button[aria-current=true]{background:#fff;color:var(--ol);border-color:#fff}
+#ndtype button[aria-pressed=true]{background:var(--ol);color:#fff;border-color:var(--ol)}
+#flType button[aria-pressed=true]{background:var(--ol);color:#fff;border-color:var(--ol)}
+#flType.bad{outline:2px solid var(--red);outline-offset:3px;border-radius:12px}
+.xl{display:flex;gap:8px;align-items:flex-start}.xl>b{width:26px;height:26px;font-size:14px}.xl .chips{flex:1}
+
+.cons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cons button{font-size:15px;line-height:1.2;padding:4px}
+.cons button[aria-pressed=true]{background:var(--ol);color:#fff;border-color:var(--ol)}
+.vit{display:grid;gap:8px}
+.vr{display:flex;gap:6px;align-items:center}
+.vr>span{width:5.2em;flex:none;font-weight:600;font-size:15px}
+.vr input,.vr select{flex:1;width:0;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card)}
+.vr em{font-style:normal;color:var(--mut);font-size:14px;flex:none}
+.vr button{flex:none}
+.vr .bad{border-color:var(--red);outline:2px solid var(--red)}
+.evm{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.evm button{min-height:56px;font-size:17px}
+.evm button[aria-pressed=true]{background:var(--ol);color:#fff;border-color:var(--ol)}
+.evm.bad{outline:2px solid var(--red);outline-offset:4px;border-radius:10px}
+#endDlg{width:min(1200px,100% - 20px)}
+.est{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-weight:600}
+.est button{background:var(--red);color:#fff;border-color:var(--red)}
+.et{width:100%;border-collapse:collapse;font-size:14px}
+.et th,.et td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.et th{background:var(--ol2);white-space:nowrap}
+.bd{display:inline-block;border-radius:99px;padding:1px 9px;color:#fff;font-weight:700;font-size:13px}
+.bd.u{background:var(--red)}.bd.d{background:var(--yel);color:#1a1400}.bd.m{background:var(--grn)}.bd.x{background:var(--blk)}
+.scroll{overflow-x:auto}
+#newLoc.bad{border-color:var(--red);outline:2px solid var(--red)}
+#logDlg{width:min(1200px,100% - 20px)}
+#logDlg .k{color:var(--mut);font-size:14px;margin:6px 0}
+.lg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.sld{display:block;position:relative;margin-top:10px;height:48px;border-radius:99px;background:light-dark(#f6dde1,#3a1a1e);overflow:hidden}
+.sld span{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--red);pointer-events:none;padding:0 64px;text-align:center}
+.sld input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:48px;margin:0;background:transparent;position:relative;cursor:grab;touch-action:pan-y}
+.sld input::-webkit-slider-runnable-track{height:48px;background:transparent}
+.sld input::-webkit-slider-thumb{-webkit-appearance:none;width:60px;height:44px;margin-top:2px;border-radius:99px;background:var(--red);border:0;box-shadow:0 1px 4px #0006}
+.sld input::-moz-range-thumb{width:60px;height:44px;border-radius:99px;background:var(--red);border:0}
+.sld input::-moz-range-track{background:transparent}
+.lg summary{cursor:pointer;display:grid;gap:2px;min-height:44px;align-content:center}
+.lg summary b{font-size:18px}
+.lg .lb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+@media(max-width:700px){.et thead{display:none}.et tr{display:grid;padding:10px 0;border-bottom:2px solid var(--line)}.et td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em}.et td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-weight:600}.et td:empty{display:none}}
+#fluid .free button:not(#flAdd){width:48px;padding:0;font-size:22px}
+#flVal{min-width:5.5em;text-align:center;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.free{display:flex;gap:6px}.free input{flex:1}
+.df{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 16px;border-top:1px solid var(--line)}
+.df .sv{flex:1;background:var(--ol);color:#fff;border-color:var(--ol)}
+.df .del{color:var(--red)}
+#repTxt{width:100%;min-height:50vh;font:15px/1.5 Heebo,Arial,sans-serif;direction:rtl}
+.cfm{display:none;gap:8px;align-items:center;flex-wrap:wrap;width:100%;color:var(--red);font-weight:600}
+.cfm.on{display:flex}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;direction:ltr;unicode-bidi:isolate}
+.tw{color:#c2410c}.tc{color:var(--red);animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.35}}
+.tqb{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;border:2px solid var(--red);background:light-dark(#fdecee,#3a1a1e);font-weight:700}
+.tqb .timer{font-size:20px}
+.tqb button{min-height:38px;margin-inline-start:auto}
+.tqb.off{border-style:dashed;font-weight:500;opacity:.8}
+.cb .tqb{padding:4px 10px}
+.trend{display:grid;gap:4px;font-size:15px}
+.trend:empty{display:none}
+.trend div{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:baseline}
+.trend b{min-width:5.2em}
+.trend .ab,.cb .ab{color:var(--red);font-weight:800}
+.trend .wn,.cb .wn{color:#c2410c;font-weight:800}
+.cb .vl{font-weight:600}
+.trend i{font-style:normal;color:var(--mut);font-size:13px}
+.bodyb{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px}
+.bodyb svg{width:100%;max-width:460px;display:block;margin:0 auto;touch-action:manipulation;direction:ltr}
+.fig *{fill:var(--card);stroke:var(--mut);stroke-width:1.5}
+.fig .spine{stroke-dasharray:4 4;fill:none}
+.bodyb svg text{fill:var(--mut);font-size:13px;text-anchor:middle;font-family:inherit}
+.bodyb svg text.fl{font-size:15px;font-weight:700;fill:var(--ink)}
+.mk circle{stroke:#000;stroke-width:1.5}
+.bodyb svg .mk text{fill:#000;font-size:10px;font-weight:800;dominant-baseline:central;pointer-events:none}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #000;vertical-align:middle}
+#mkTypes button[aria-pressed=true],#painOpts button[aria-pressed=true]{background:var(--ol);color:#fff;border-color:var(--ol)}
+.medrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 44px;gap:6px}
+.medrow button{padding:0}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:99;background:#111;color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}#toast.bad{background:var(--red)}
+</style>
+
+<dialog id="dlg">
+ <form id="frm" method="dialog">
+  <div class="dh"><h3 id="dt">פצוע חדש</h3><button type="button" data-close>סגור</button><nav class="tabs" id="tabs" aria-label="קפיצה לחלק בכרטיס"></nav></div>
+  <div class="db">
+   <div><div style="font-weight:600;font-size:15px;margin-bottom:4px">דחיפות (טריאז')</div><div class="trp" id="trp"></div></div>
+   <div><div style="font-weight:600;font-size:15px;margin-bottom:4px">מצב הכרה</div><div class="cons" id="cons"></div></div>
+   <div class="row2">
+    <label>מס״ד / תג<input id="fTag" inputmode="numeric"></label>
+    <label>שם / מ.א (אם ידוע)<input id="fName" autocomplete="off"></label>
+   </div>
+   <label>שעת פציעה<input id="fInj" type="time"></label>
+   <label>מנגנון ומיקום פציעה<textarea id="fMech" rows="2" placeholder="למשל: רסיס, ירך ימין"></textarea></label>
+   <div class="bodyb" id="bodyB"><div style="font-weight:600;font-size:15px">מיקום פגיעות · בוחרים סוג ולוחצים על הגוף (לחיצה על סימון מוחקת)</div><div class="qa" id="mkTypes"></div><svg id="bodySvg" viewBox="0 0 430 432" aria-label="ציור גוף לסימון פגיעות"></svg><div class="chips" id="mkList"></div></div>
+   <section class="xs x" data-s="X">
+    <h4><b>X</b>Extract · עצירת דימום פורץ</h4>
+    <div class="qa"><button type="button" data-a="חסם עורקים">חסם עורקים</button><button type="button" data-a="תחבושת לחץ">תחבושת לחץ</button><button type="button" data-a="טמפונדה">טמפונדה</button><button type="button" data-a="המרת חסם עורקים">המרת חסם עורקים</button><button type="button" data-a="פקינג">פקינג</button><button type="button" data-a="קטטר פולי">קטטר פולי</button></div>
+    <div class="pain" id="limb" hidden>
+     <div class="pt" id="limbT">איפה?</div>
+     <div class="qa" id="limbOpts"><button type="button" data-lb="יד ימין">יד ימין</button><button type="button" data-lb="יד שמאל">יד שמאל</button><button type="button" data-lb="רגל ימין">רגל ימין</button><button type="button" data-lb="רגל שמאל">רגל שמאל</button></div>
+    </div>
+    <div id="tqList" style="display:grid;gap:6px"></div>
+    <div class="chips" data-sec="X"></div>
+   </section>
+   <section class="xs" data-s="C">
+    <h4><b>C</b>Circulation · הערכה קלינית והלם</h4>
+    <div class="vit">
+     <div class="vr"><span>לחץ דם</span><input id="vSys" type="number" inputmode="numeric" placeholder="עליון" aria-label="לחץ דם סיסטולי"><em>/</em><input id="vDia" type="number" inputmode="numeric" placeholder="תחתון" aria-label="לחץ דם דיאסטולי"><button type="button" data-v="bp">רשום</button></div>
+     <div class="vr"><span>דופק</span><input id="vPulse" type="number" inputmode="numeric" aria-label="דופק לדקה"><em>לדקה</em><button type="button" data-v="pulse">רשום</button></div>
+     <div class="vr"><span>סטורציה</span><input id="vSat" type="number" inputmode="numeric" aria-label="סטורציה באחוזים"><em>%</em><button type="button" data-v="sat">רשום</button></div>
+     <div class="vr"><span>GCS</span><select id="vGcs" aria-label="GCS"><option value="">בחירה</option><option>15</option><option>14</option><option>13</option><option>12</option><option>11</option><option>10</option><option>9</option><option>8</option><option>7</option><option>6</option><option>5</option><option>4</option><option>3</option></select><button type="button" data-v="gcs">רשום</button></div>
+    </div>
+    <div class="trend" id="trend"></div>
+    <div class="qa"><button type="button" data-a="עירוי">עירוי</button><button type="button" data-a="פלזמה">פלזמה</button><button type="button" data-a="TXA">TXA</button><button type="button" data-a="קיבוע אגן">קיבוע אגן</button></div>
+    <div class="pain" id="fluid" hidden>
+     <div class="pt">סוג עירוי</div>
+     <div class="qa" id="flType"><button type="button" data-ft="סליין">סליין</button><button type="button" data-ft="הרטמן">הרטמן</button></div>
+     <div class="pt">כמה ניתן? (בבולוסים של 500 מ״ל)</div>
+     <div class="free"><button type="button" id="flMinus" aria-label="פחות 500 מ״ל">−</button><span id="flVal">500 מ״ל</span><button type="button" id="flPlus" aria-label="עוד 500 מ״ל">+</button><button type="button" id="flAdd">רשום</button></div>
+    </div>
+    <div class="sub">פרוצדורות</div>
+    <div class="qa"><button type="button" data-pr="פתיחת וריד">פתיחת וריד</button><button type="button" data-pr="טובוס">טובוס</button><button type="button" data-pr="קוניוטומיה">קוניוטומיה</button><button type="button" data-pr="נקז חזה">נקז חזה</button><button type="button" data-pr="זונדה">זונדה</button><button type="button" data-pr="קטטר שתן">קטטר שתן</button></div>
+    <div class="chips" data-sec="C"></div>
+   </section>
+   <section class="xs" data-s="A">
+    <h4><b>A</b>Airway · נתיב אוויר</h4>
+    <div class="qa"><button type="button" data-a="פתיחת נתיב אוויר">פתיחת נתיב אוויר</button><button type="button" data-a="סילוק הפרשות">סילוק הפרשות</button><button type="button" data-a="הושבה">הושבה</button><button type="button" data-a="מתן חמצן">מתן חמצן</button></div>
+    <div class="chips" data-sec="A"></div>
+   </section>
+   <section class="xs" data-s="R">
+    <h4><b>R</b>Respiration · נשימה</h4>
+    <div class="qa"><button type="button" data-a="הנשמה באמבו">הנשמה באמבו</button><button type="button" data-a="ניקוז חזה במחט">ניקוז חזה במחט</button><button type="button" data-a="חבישה חוסמת">חבישה חוסמת</button></div>
+    <div class="vit">
+     <div class="vr"><span>קפנוגרפיה</span><input id="vCo2" type="number" inputmode="numeric" placeholder="EtCO2" aria-label="קפנוגרפיה"><em>mmHg</em><button type="button" data-v="co2">רשום</button></div>
+     <div class="vr" style="align-items:flex-start"><span style="padding-top:10px">האזנה</span><div class="qa" style="flex:1"><button type="button" data-au="צפצופים">צפצופים</button><button type="button" data-au="חרחורים">חרחורים</button><button type="button" data-au="כניסת אוויר מופחתת">כניסת אוויר מופחתת</button><button type="button" data-au="חזה שקט">חזה שקט</button></div></div>
+    </div>
+    <div class="chips" data-sec="R"></div>
+   </section>
+   <section class="xs" data-s="E">
+    <h4><b>E</b>Exposure &amp; Evacuation · חשיפה ופינוי</h4>
+    <div class="qa"><button type="button" data-a="הפשטה מלאה">הפשטה מלאה</button><button type="button" data-a="הגנת צוואר">הגנת צוואר</button><button type="button" data-a="מניעת היפותרמיה">מניעת היפותרמיה</button><button type="button" data-a="קיבוע">קיבוע</button><button type="button" data-a="שיכוך כאבים">שיכוך כאבים / תרופות / סדציה</button><button type="button" data-a="טיפול יהלום">טיפול יהלום</button></div>
+    <div class="pain" id="pain" hidden>
+     <div class="pt">מה ניתן? שיכוך כאבים / תרופות / סדציה</div>
+     <div class="qa" id="painOpts"></div>
+     <div class="free" id="otherRow" hidden><input id="fDrug" placeholder="שם התרופה" aria-label="שם התרופה" autocomplete="off"><select id="fUnit" aria-label="יחידת מידה" style="flex:none;width:auto;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 6px"><option>מ״ג</option><option>מק״ג</option><option>גרם</option><option>מ״ל</option><option>יחידות</option></select></div>
+     <div class="free" id="doseRow" hidden><input id="fDose" type="number" inputmode="decimal" min="0" step="any" aria-label="כמות במיליגרם" placeholder="כמה ניתן?"><span id="doseUnit">מ״ג</span><button type="button" id="doseAdd">רשום</button></div>
+    </div>
+    <div class="free"><input id="fAct" placeholder="פעולה אחרת…" aria-label="פעולה אחרת"><button type="button" id="addAct">הוסף</button></div>
+    <div class="chips" data-sec="E"></div>
+    <div class="sub">פינוי</div>
+    <button type="button" id="handBtn">העברה לצוות חובר</button>
+    <div class="row2">
+     <label>אמצעי פינוי<select id="fMeans"><option value="">—</option><option>מסוק</option><option>אט״ן</option><option>אמבולנס לבן</option><option>אמבולנס</option><option>רב</option><option>קפס</option><option>רכב</option><option>רכב מנהלתי</option><option>עצמאי</option></select></label>
+     <label>יעד פינוי<input id="fDest" list="dests" placeholder="בי״ח / תאג״ד"></label>
+    </div>
+    <datalist id="dests"><option value="תאג״ד"><option value="בי״ח"><option value="נקודת איסוף"></datalist>
+    <div class="row2">
+     <label>שעת יציאה<input id="fLeft" type="time"></label>
+     <label>הערות<input id="fNote"></label>
+    </div>
+   </section>
+  </div>
+  <div class="df">
+   <button type="submit" class="sv">שמירה</button>
+   <button type="button" id="evNow">פינוי…</button>
+   <button type="button" id="sumBtn">סיכום פצוע</button>
+   <button type="button" class="del" id="delBtn">מחיקה</button>
+   <div class="cfm" id="cfm">למחוק את הפצוע? <button type="button" id="delYes">כן, למחוק</button><button type="button" id="delNo">ביטול</button></div>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="evDlg">
+ <div class="dh"><h3 id="evT">פינוי</h3><button type="button" data-close>סגור</button></div>
+ <div class="db">
+  <div><div style="font-weight:600;font-size:15px;margin-bottom:6px">כלי פינוי</div><div class="evm" id="evm"></div></div>
+  <label>יעד פינוי<input id="evDest" list="dests" placeholder="בי״ח / תאג״ד"></label>
+  <label>שעת יציאה<input id="evTime" type="time"></label>
+ </div>
+ <div class="df"><button type="button" class="sv" id="evOk">אישור פינוי</button></div>
+</dialog>
+
+<dialog id="endDlg">
+ <div class="dh"><h3>סוף אירוע · טבלת ריכוז נפגעים</h3><button type="button" data-close>סגור</button></div>
+ <div class="db">
+  <div class="est"><span id="endSt"></span><button type="button" id="endGo">סיום האירוע ועצירת השעון</button><button type="button" id="endUndo" style="background:var(--card);color:inherit;border-color:var(--line)">המשך אירוע</button></div>
+  <p id="endSum" style="margin:0"></p>
+  <div class="scroll"><table class="et" id="endTbl"></table></div>
+ </div>
+ <div class="df"><button type="button" class="sv" id="endCopy">העתקת הטבלה (לאקסל)</button></div>
+</dialog>
+
+<dialog id="newDlg">
+ <form id="newFrm">
+  <div class="dh"><h3 id="newT">אירוע חדש</h3><button type="button" data-close>סגור</button></div>
+  <div class="db"><p id="newWarn" style="margin:0;font-weight:600"></p>
+   <label>מיקום האירוע (חובה)<input id="newLoc" autocomplete="off" placeholder="למשל: צומת, יישוב, נ״צ"></label>
+   <div><div style="font-weight:600;font-size:15px;margin-bottom:6px">מתאר האירוע</div><div class="qa" id="ndtype"></div><textarea id="newDesc" rows="2" placeholder="פרטים נוספים (לא חובה)" aria-label="פרטים נוספים על האירוע" style="margin-top:8px;width:100%"></textarea></div></div>
+  <div class="df"><button type="submit" class="sv" id="newGo">פתיחת אירוע</button></div>
+ </form>
+</dialog>
+
+<dialog id="logDlg">
+ <div class="dh"><h3>יומן אירועים</h3><button type="button" data-close>סגור</button></div>
+ <div class="db" id="logList"></div>
+</dialog>
+
+<dialog id="updDlg">
+ <div class="dh"><h3>עדכונים אוטומטיים</h3><button type="button" data-close>סגור</button></div>
+ <div class="db">
+  <p id="updVer" style="margin:0;font-weight:600"></p>
+  <p style="margin:0">בכל פתיחה עם קליטה האפליקציה בודקת אם יש גרסה חדשה ומורידה אותה. הנתונים בטלפון נשארים.</p>
+  <label>מקור העדכונים (מאגר GitHub)<input id="updSrc" dir="ltr" autocomplete="off" placeholder="username/arn-app"></label>
+ </div>
+ <div class="df"><button type="button" class="sv" id="updGo">שמירה ובדיקת עדכון</button></div>
+</dialog>
+
+<dialog id="actDlg">
+ <div class="dh"><h3 id="actT">עריכת רישום</h3><button type="button" data-close>סגור</button></div>
+ <div class="db"><label>שעה<input id="actTime" type="time"></label></div>
+ <div class="df"><button type="button" class="sv" id="actOk">שמירה</button><button type="button" class="del" id="actDel">מחיקה</button></div>
+</dialog>
+
+<dialog id="setDlg">
+ <div class="dh"><h3>הגדרות</h3><button type="button" data-close>סגור</button></div>
+ <div class="db">
+  <label>התראת חסם עורקים אחרי (דקות)<input id="sTq" type="number" inputmode="numeric" min="31"></label>
+  <label>תזכורת למדידת מדדים אחרי (דקות)<input id="sVit" type="number" inputmode="numeric" min="1"></label>
+  <div><div style="font-weight:600;font-size:15px;margin-bottom:6px">רשימת תרופות · שם ויחידת מידה (בלי יחידה = נרשם בלי מינון)</div>
+   <div id="sMeds" style="display:grid;gap:6px"></div>
+   <div class="qa" style="margin-top:8px"><button type="button" id="sMedAdd">+ תרופה</button><button type="button" id="sMedDef">שחזור הרשימה המקורית</button></div></div>
+  <div><div style="font-weight:600;font-size:15px;margin-bottom:6px">גיבוי (כל האירועים, הפצועים וההגדרות)</div>
+   <div class="qa"><button type="button" id="bkOut">ייצוא גיבוי</button></div>
+   <textarea id="bkIn" rows="3" dir="ltr" placeholder="לשחזור: מדביקים כאן את טקסט הגיבוי" aria-label="טקסט גיבוי לשחזור" style="margin-top:8px;width:100%"></textarea>
+   <button type="button" id="bkGo" style="margin-top:6px">שחזור מגיבוי (מחליף את הנתונים הנוכחיים)</button></div>
+ </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<dialog id="rep">
+ <div class="dh"><h3 id="repH">דיווח לממונה</h3><button type="button" data-close>סגור</button></div>
+ <div class="db"><textarea id="repTxt" readonly></textarea></div>
+ <div class="df"><button class="sv" id="copyBtn">העתקה</button></div>
+</dialog>
+
+<script>
+{
+const T={u:'דחוף',d:'בינוני',m:'קל',x:'חלל'}, C={u:'אדום',d:'צהוב',m:'ירוק',x:'שחור'}, ORD=['u','d','m','x'];
+const FORCE=[['doc','רופאים'],['para','פרמדיקים'],['med','חובשים']], EVAC=[['white','אמבולנס לבן'],['atan','אט״ן'],['air','כלי פינוי אוויריים']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=d=>{d=new Date(d);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const p2=n=>String(n).padStart(2,'0');
+const dur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+p2(m):m)+':'+p2(s%60)};
+const timer=(since,w,c,until)=>`<span class="timer" data-since="${since}"${w?` data-warn="${w}"`:''}${c?` data-crit="${c}"`:''}${until?` data-until="${until}"`:''}>${dur((until||Date.now())-since)}</span>`;
+const timeFrom=v=>{const[h,m]=v.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);let t=d.getTime();if(t>Date.now()+60000)t-=86400000;return t};
+let toastT;const toast=(s,bad)=>{const t=$('toast');t.textContent=s;t.className='on'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',2600)};
+// הגדרות מקומיות (לא נמחקות באירוע חדש)
+const DEF_MEDS=[['אקטיק',''],['מורפיום','מ״ג'],['קטמין','מ״ג'],['פנטניל','מק״ג'],['מידזולם','מ״ג'],['אונדנסטרון','מ״ג'],['צפטריאקסון','גרם'],['ארטפנם','גרם'],['מוקסיפלוקסצין','מ״ג'],['קלציום','גרם'],['נלוקסון','מ״ג'],['אדרנלין','מ״ג']].map(([n,unit])=>({n,unit}));
+const SK='arn-set';let SET={tqMin:120,vitMin:15,meds:DEF_MEDS.map(m=>({...m}))};
+try{const x=JSON.parse(localStorage.getItem(SK)||'null');if(x)Object.assign(SET,x)}catch(e){}
+const setSave=()=>{try{localStorage.setItem(SK,JSON.stringify(SET))}catch(e){}};
+// חסמי עורקים, מדדים וסימוני גוף
+const tqs=c=>(c.acts||[]).filter(a=>a.tq);
+const tqActive=c=>tqs(c).filter(a=>!a.off);
+function norm(c){
+ if(!c.inj)c.inj=c.at;if(!c.marks)c.marks=[];
+ const A=c.acts||[];
+ for(const a of A)if(a.tq==null){const m=/^חסם עורקים – (.+)$/.exec(a.a);if(m){a.tq=1;a.limb=m[1]}}
+ for(const q of A)if(q.tq&&!q.off){const cv=A.find(x=>(x.a==='המרת חסם עורקים – '+q.limb||x.a==='שחרור חסם עורקים – '+q.limb)&&x.t>=q.t);if(cv)q.off=cv.t}
+ return c;
+}
+const VK=[['bp','ל״ד',/^ל״ד (\d+(?:\.\d+)?)(?:\/(\d+))?/],['pulse','דופק',/^דופק (\d+(?:\.\d+)?)/],['sat','סטורציה',/^סטורציה (\d+(?:\.\d+)?)%/],['gcs','GCS',/^GCS (\d+)/],['co2','EtCO2',/^קפנוגרפיה (\d+(?:\.\d+)?)/]];
+// ספי צבע: ab = אדום, wn = כתום
+const LVL={bp:v=>v<90?'ab':'',pulse:v=>v>120||v<50?'ab':'',sat:v=>v<=88?'ab':v<94?'wn':'',gcs:v=>v<=12?'ab':''};
+const vitOf=a=>{if(!a.vit)return null;if(a.k)return a;for(const[k,,re] of VK){const m=re.exec(a.a);if(m)return{k,v:+m[1],v2:m[2]?+m[2]:null,t:a.t}}return null};
+function vitLine(c){const last={};for(const v of (c.acts||[]).map(vitOf).filter(Boolean).sort((a,b)=>a.t-b.t))last[v.k]=v;
+ return VK.filter(([k])=>last[k]).map(([k,l])=>{const x=last[k];return `<span class="${LVL[k]?LVL[k](x.v):''}">${l} ${x.v}${x.v2?'/'+x.v2:''}${k==='sat'?'%':''}</span>`}).join(' · ')}
+const lastVit=c=>Math.max(0,...(c.acts||[]).filter(a=>a.vit).map(a=>a.t));
+function trendHTML(c){
+ const vs=(c.acts||[]).map(vitOf).filter(Boolean).sort((a,b)=>a.t-b.t);
+ return VK.map(([k,l])=>{const L=vs.filter(x=>x.k===k).slice(-4);if(!L.length)return'';const n=L.length;
+  const ar=n>1?(L[n-1].v>L[n-2].v?' ↑':L[n-1].v<L[n-2].v?' ↓':' ='):'';
+  return `<div><b>${l}</b>${L.map(x=>`<span class="${LVL[k]?LVL[k](x.v):''}">${x.v}${x.v2?'/'+x.v2:''}${k==='sat'?'%':''}</span><i>${hm(x.t)}</i>`).join(' · ')}<b style="min-width:0">${ar}</b></div>`}).join('');
+}
+const MARKS=[{k:'gsw',l:'ירי',c:'#ef4444',s:'י'},{k:'frag',l:'רסיס',c:'#f97316',s:'ר'},{k:'burn',l:'כוויה',c:'#facc15',s:'כ'},{k:'amp',l:'קטיעה',c:'#a855f7',s:'ק'},{k:'cut',l:'חתך/דקירה',c:'#14b8a6',s:'ת'},{k:'blunt',l:'חבלה',c:'#60a5fa',s:'ח'},{k:'fx',l:'שבר',c:'#f472b6',s:'ש'}];
+const markT=k=>MARKS.find(m=>m.k===k)||MARKS[0];
+function region(m){const{x,y}=m,back=m.side==='back',lr=(back?x>100:x<100)?'ימין':'שמאל';
+ if(y<56)return back?'ראש (עורף)':'ראש / פנים';if(y<68)return'צוואר';
+ if(x<62||x>138)return(y<168?'זרוע ':'אמה / כף יד ')+lr;
+ if(y<125)return(back?'גב עליון ':'חזה ')+lr;if(y<178)return(back?'גב תחתון ':'בטן ')+lr;
+ if(y<215)return(back?'עכוז ':'אגן / מפשעה ')+lr;return(y<305?'ירך ':'שוק / כף רגל ')+lr}
+const marksTxt=c=>(c.marks||[]).map(m=>`${markT(m.type).l} – ${region(m)}${m.side==='back'?' (אחורי)':''}`).join('; ');
+const tqTxt=c=>tqs(c).map(q=>`חסם ${q.limb} ${hm(q.t)}${q.off?` (שוחרר ${hm(q.off)} אחרי ${Math.round((q.off-q.t)/60000)} דק׳)`:` (פעיל ${Math.round((Date.now()-q.t)/60000)} דק׳)`}`).join(', ');
+function figure(ox,label,back){
+ const R=(x,y,w,h,r)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`,RM=(x,y,w,h,r)=>R(200-x-w,y,w,h,r)+R(x,y,w,h,r),lr=back?['שמאל','ימין']:['ימין','שמאל'];
+ return `<g transform="translate(${ox},22)"><text x="100" y="-6" class="fl">${label}</text><text x="14" y="14">${lr[0]}</text><text x="186" y="14">${lr[1]}</text>
+ <g class="fig"><circle cx="100" cy="32" r="22"/>${R(90,52,20,16,4)}${R(62,66,76,118,16)}${R(66,176,68,44,14)}${RM(38,70,22,96,11)}${RM(32,160,20,88,10)}<ellipse cx="42" cy="258" rx="10" ry="13"/><ellipse cx="158" cy="258" rx="10" ry="13"/>${RM(68,212,30,98,14)}${RM(70,302,26,86,12)}<ellipse cx="83" cy="394" rx="14" ry="7"/><ellipse cx="117" cy="394" rx="14" ry="7"/>${back?'<line class="spine" x1="100" y1="58" x2="100" y2="210"/>':''}</g></g>`}
+const FIGS=figure(5,'קדמי',false)+figure(225,'אחורי',true);
+let cas={}, meta={name:'',start:null,end:null,doc:0,para:0,med:0,white:0,atan:0,air:0,eta:''}, db=null, filt=null, cur=null;
+const LS='arn-v1';
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){cas=s.cas||{};Object.assign(meta,s.meta||{})}}catch(e){}
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({cas,meta}))}catch(e){}};
+
+function saveCas(c){cas[c.id]=c;lsSave();render();if(db)db.doc('casualties/'+c.id).set(c).catch(err)}
+function delCas(id){delete cas[id];lsSave();render();if(db)db.doc('casualties/'+id).delete().catch(err)}
+let mt=null;
+function saveMeta(){lsSave();render();if(db){clearTimeout(mt);mt=setTimeout(()=>db.doc('meta/status').set({...meta}).catch(err),400)}}
+function err(){$('sync').textContent='שגיאת שמירה — הנתונים נשמרו במכשיר בלבד'}
+
+const descOf=c=>[...(c.dtype||[]),c.desc||''].filter(Boolean).join(' · ');
+const SECS=['X','C','A','R','E'];
+const SECMAP={'חסם עורקים':'X','תחבושת לחץ':'X','טמפונדה':'X','המרת חסם עורקים':'X','פקינג':'X','קטטר פולי':'X','TXA':'C','פלזמה':'C','קיבוע אגן':'C','פתיחת נתיב אוויר':'A','סילוק הפרשות':'A','הושבה':'A','מתן חמצן':'A','טובוס':'A','קוניוטומיה':'A','קריקו':'A','הנשמה באמבו':'R','ניקוז חזה במחט':'R','חבישה חוסמת':'R','נקז חזה':'R'};
+const secOf=a=>a.proc?'C':a.sec||SECMAP[a.a]||(a.ml?'C':a.drug?'E':/^(ל״ד|דופק|סטורציה|GCS)/.test(a.a)?'C':/^(קפנוגרפיה|האזנה)/.test(a.a)?'R':'E');
+const vits=c=>(c.acts||[]).filter(a=>a.vit),acts=c=>(c.acts||[]).filter(a=>!a.proc&&!a.vit),procs=c=>(c.acts||[]).filter(a=>a.proc),chip=a=>`<span class="chip"><bdi>${esc(a.a)}</bdi> <i>${hm(a.t)}</i></span>`,aTxt=arr=>arr.map(a=>a.a+' '+hm(a.t)).join(', ');
+function tot(c){const m={},u={};for(const a of c.acts||[]){const v=a.mg||a.ml||a.u||a.q;if(v){const un=a.ml?'מ״ל':a.u?'מנות':a.unit||'מ״ג',key=a.drug+'|'+un;m[key]=(m[key]||0)+v;u[key]=un}}const k=Object.keys(m);return k.length?'סה״כ: '+k.map(d=>`${d.split('|')[0]} ${Math.round(m[d]*100)/100} ${u[d]==='מנות'&&m[d]===1?'מנה':u[d]}`).join(' · '):''}
+const num=c=>{const t=parseFloat(c.tag);return isNaN(t)?c.n:t};
+function list(){return Object.values(cas).map(norm).sort((a,b)=>(!!a.hand-!!b.hand)||num(a)-num(b)||(a.n-b.n))}
+
+function render(){
+ const all=Object.values(cas), cnt=t=>all.filter(c=>c.tri===t).length;
+ $('tri').innerHTML=ORD.map(t=>`<button class="${t}" data-f="${t}" aria-pressed="${filt===t}"><b>${cnt(t)}</b>${T[t]}<small>${C[t]}</small></button>`).join('');
+ const out=all.filter(c=>c.out&&!c.hand).length, hd=all.filter(c=>c.hand).length, wait=all.filter(c=>!c.out&&!c.hand).length, wu=all.filter(c=>!c.out&&!c.hand&&c.tri==='u').length;
+ $('sum').innerHTML=`<span>סך נפגעים <b>${all.length}</b></span><span>פונו <b>${out}</b></span><span>הועברו לצוות חובר <b>${hd}</b></span><span>ממתינים בזירה <b>${wait}</b></span><span class="${wu?'warn':''}">דחופים ממתינים <b>${wu}</b></span>${(()=>{const n=all.filter(c=>!c.out&&!c.hand).reduce((s,c)=>s+tqActive(norm(c)).length,0);return n?`<span class="warn">חסמים פעילים <b>${n}</b></span>`:''})()}`;
+ for(const[k] of [...FORCE,...EVAC]){const o=document.querySelector(`output[data-k=${k}]`);if(o)o.textContent=meta[k]||0}
+ if(document.activeElement!==$('evName'))$('evName').value=meta.name||'';
+ $('evDesc').textContent=descOf(meta)?'מתאר: '+descOf(meta):'';
+ if(document.activeElement!==$('eta'))$('eta').value=meta.eta||'';
+ const hide=$('hideDone').checked;
+ const L=list().filter(c=>(!filt||c.tri===filt)&&!(hide&&(c.out||c.hand)));
+ $('lt').textContent=filt?`נפגעים — ${T[filt]}`:'ריכוז נפגעים ופינוי';
+ $('list').innerHTML=L.length?L.map(c=>`<article class="cas ${c.out&&!c.hand?'done':''}${c.hand?' hand':''}">
+  <div class="ch ${c.hand?'hb':c.tri}"><span class="num">${esc(c.tag||c.n)}</span><span class="nm">${esc(c.name)||'לא מזוהה'}</span><span class="tg">${T[c.tri]}${c.hand?' · הועבר לצוות חובר '+esc(c.hand):c.out?' · פונה':''}</span></div>
+  <div class="cb">${c.out||c.hand?'':`<p><span class="k">מהפציעה </span>${timer(c.inj)} · <span class="k">מדידה אחרונה </span>${lastVit(c)?timer(lastVit(c),SET.vitMin):'<b style="color:#c2410c">אין</b>'}</p>${vitLine(c)?`<p class="vl">${vitLine(c)}</p>`:''}${tqActive(c).map(q=>`<div class="tqb">חסם ${esc(q.limb)} ${timer(q.t,SET.tqMin-30,SET.tqMin)}</div>`).join('')}`}${c.cons?`<p><b>${esc(c.cons)}</b></p>`:''}${descOf(c)?`<p><span class="k">מתאר: </span>${esc(descOf(c))}</p>`:''}${c.mech?`<p>${esc(c.mech)}</p>`:''}${(c.marks||[]).length?`<p><span class="k">פגיעות: </span>${esc(marksTxt(c))}</p>`:''}
+   ${(c.acts||[]).length?SECS.map(x=>{const L=(c.acts||[]).filter(a=>secOf(a)===x);return L.length?`<div class="xl"><b>${x}</b><div class="chips">${L.map(chip).join('')}</div></div>`:''}).join(''):'<p class="k">טרם תועדו פעולות</p>'}
+   ${tot(c)?`<p class="tot">${esc(tot(c))}</p>`:''}
+   ${c.means||c.dest||c.out?`<p><span class="k">פינוי: </span>${esc(c.means||'—')} ← ${esc(c.dest||'—')}${c.out?` · יצא ${esc(c.out)}`:''}</p>`:''}
+   ${c.note?`<p class="k">${esc(c.note)}</p>`:''}
+   <p class="k">נקלט ${hm(c.at)}</p></div>
+  <div class="cf"><button data-e="${c.id}">עריכה</button>${c.out||c.hand?'':`<button class="go" data-o="${c.id}">פונה עכשיו</button>`}${c.hand?'':`<button class="hd" data-h="${c.id}">העברה לצוות חובר</button>`}</div></article>`).join('')
+  :`<div class="empty">${all.length?'אין נפגעים בסינון הזה':(meta.name?'אין עדיין נפגעים באירוע. לחצו על “+ פצוע חדש”.':'אין אירוע פעיל. לחצו על “אירוע חדש” והזינו מיקום.')}</div>`;
+ tick();tqSync();
+}
+const alerted=new Set();
+// תזמון התראות חסם בטלפון: עובד גם כשהאפליקציה ברקע או המסך כבוי
+let tqSyncLast='';
+function tqSync(){
+ if(!(window.Android&&Android.syncTq))return;
+ const L=[];for(const c of Object.values(cas))if(!c.out&&!c.hand)for(const q of tqActive(norm(c)))
+  L.push({id:c.id+'_'+q.t,at:q.t+SET.tqMin*60000,text:`פצוע ${c.tag||c.n}: חסם ${q.limb} מעל ${SET.tqMin} דק׳ (הונח ${hm(q.t)})`});
+ const j=JSON.stringify(L);if(j!==tqSyncLast){tqSyncLast=j;try{Android.syncTq(j)}catch(e){}}
+}
+function tick(){
+ const now=Date.now();
+ for(const el of document.querySelectorAll('.timer')){const s=+el.dataset.since,u=+el.dataset.until||now,mn=(u-s)/60000,w=+el.dataset.warn,c=+el.dataset.crit;
+  el.textContent=dur(u-s);el.classList.toggle('tc',!!c&&mn>=c&&!el.dataset.until);el.classList.toggle('tw',!!w&&mn>=w&&!(c&&mn>=c))}
+ for(const c of Object.values(cas))if(!c.out&&!c.hand)for(const q of tqActive(norm(c)))if((now-q.t)/60000>=SET.tqMin&&!alerted.has(c.id+q.t)){
+  alerted.add(c.id+q.t);const msg=`פצוע ${c.tag||c.n}: חסם ${q.limb} מעל ${SET.tqMin} דק׳`;toast('⚠ '+msg,true);
+  if((now-q.t)/60000-SET.tqMin<2){if(window.Android&&Android.tqNow)Android.tqNow(c.id+'_'+q.t,msg);else if(navigator.vibrate)navigator.vibrate([400,200,400,200,400])}}
+ if(!meta.start){$('elapsed').textContent='—';return}
+ const m=Math.floor(((meta.end||Date.now())-meta.start)/60000);
+ $('elapsed').textContent=(m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):m+' דק׳')+' (מ־'+hm(meta.start)+(meta.end?' · הסתיים '+hm(meta.end):'')+')';
+}
+setInterval(tick,1000);
+
+$('force').insertAdjacentHTML('beforeend',FORCE.map(([k,l])=>`<div class="stp"><span>${l}</span><button data-s="${k}" data-d="-1" aria-label="פחות ${l}">−</button><output data-k="${k}">0</output><button data-s="${k}" data-d="1" aria-label="יותר ${l}">+</button></div>`).join(''));
+$('evac').insertAdjacentHTML('afterbegin',EVAC.map(([k,l])=>`<div class="stp"><span>${l}</span><button data-s="${k}" data-d="-1" aria-label="פחות ${l}">−</button><output data-k="${k}">0</output><button data-s="${k}" data-d="1" aria-label="יותר ${l}">+</button></div>`).join(''));
+$('evac').prepend($('evac').querySelector('legend'));
+document.querySelector('.res').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;meta[k]=Math.max(0,(meta[k]||0)+ +b.dataset.d);saveMeta()});
+$('evName').addEventListener('input',e=>{meta.name=e.target.value;saveMeta()});
+$('eta').addEventListener('input',e=>{meta.eta=e.target.value;saveMeta()});
+$('hideDone').addEventListener('change',render);
+$('tri').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=filt===b.dataset.f?null:b.dataset.f;render()});
+
+// edit dialog
+const dlg=$('dlg');
+$('trp').innerHTML=ORD.map(t=>`<button type="button" class="${t}" data-t="${t}">${T[t]}<br><small>${C[t]}</small></button>`).join('');
+function paintDlg(){
+ for(const b of $('trp').children)b.setAttribute('aria-pressed',b.dataset.t===cur.tri);
+ $('handBtn').classList.toggle('on',!!cur.hand);$('handBtn').textContent=cur.hand?`הועבר לצוות חובר ${cur.hand} · לחיצה לביטול`:'העברה לצוות חובר';
+ for(const b of $('cons').children)b.setAttribute('aria-pressed',b.dataset.c===(cur.cons||''));
+ for(const S of SECS)document.querySelector(`#frm .chips[data-sec="${S}"]`).innerHTML=(cur.acts||[]).map((a,i)=>secOf(a)===S?`<span class="chip" data-r="${i}" title="לחיצה לעריכת שעה או מחיקה"><bdi>${esc(a.a)}</bdi> <i>${hm(a.t)} ✎</i></span>`:'').join('');
+ norm(cur);
+ $('tqList').innerHTML=cur.acts.map((a,i)=>a.tq?`<div class="tqb ${a.off?'off':''}">חסם ${esc(a.limb)} · הונח ${hm(a.t)} ${a.off?`· שוחרר ${hm(a.off)} אחרי ${timer(a.t,0,0,a.off)}`:timer(a.t,SET.tqMin-30,SET.tqMin)}${a.off?'':`<button type="button" data-tqoff="${i}">שחרור</button>`}</div>`:'').join('');
+ $('trend').innerHTML=trendHTML(cur);
+ for(const b of $('mkTypes').children)b.setAttribute('aria-pressed',b.dataset.mt===curMark);
+ $('bodySvg').innerHTML=FIGS+cur.marks.map((m,i)=>{const t=markT(m.type),ox=m.side==='back'?225:5;return `<g class="mk" data-mi="${i}"><circle cx="${ox+m.x}" cy="${22+m.y}" r="9" fill="${t.c}"/><text x="${ox+m.x}" y="${22+m.y}">${t.s}</text></g>`}).join('');
+ $('mkList').innerHTML=cur.marks.map((m,i)=>`<span class="chip" data-mk="${i}"><span class="sw" style="background:${markT(m.type).c}"></span> ${markT(m.type).l} – ${region(m)}${m.side==='back'?' (אחורי)':''} <i>✕</i></span>`).join('');
+ tick();
+}
+let curMark='gsw';
+$('mkTypes').innerHTML=MARKS.map(m=>`<button type="button" data-mt="${m.k}"><span class="sw" style="background:${m.c}"></span> ${m.l}</button>`).join('');
+$('mkTypes').addEventListener('click',e=>{const b=e.target.closest('[data-mt]');if(b){curMark=b.dataset.mt;paintDlg()}});
+$('mkList').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){cur.marks.splice(+b.dataset.mk,1);paintDlg()}});
+$('bodySvg').addEventListener('click',e=>{
+ const mk=e.target.closest('.mk');if(mk){cur.marks.splice(+mk.dataset.mi,1);paintDlg();return}
+ const svg=$('bodySvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+ const back=p.x>215,x=Math.round(p.x-(back?225:5)),y=Math.round(p.y-22);if(x<20||x>180||y<8||y>404)return;
+ cur.marks.push({side:back?'back':'front',x,y,type:curMark,t:Date.now()});paintDlg()});
+// עריכת שעה / מחיקה של רישום
+let actI=-1;
+function openAct(i){actI=i;const a=cur.acts[i];$('actT').textContent=a.a;$('actTime').value=hm(a.t);$('actDlg').showModal()}
+$('actOk').addEventListener('click',()=>{const a=cur.acts[actI],v=$('actTime').value;if(a&&v&&v!==hm(a.t)){a.t=timeFrom(v);cur.acts.sort((x,y)=>x.t-y.t)}$('actDlg').close();paintDlg()});
+$('actDel').addEventListener('click',()=>{if(actI>=0)cur.acts.splice(actI,1);$('actDlg').close();paintDlg()});
+function open(c){
+ const nextN=Math.max(0,...Object.values(cas).map(x=>x.n||0))+1;
+ cur=c?norm(JSON.parse(JSON.stringify(c))):(()=>{const t=Date.now();return{id:t.toString(36)+Math.random().toString(36).slice(2,6),n:nextN,tri:'u',acts:[],marks:[],at:t,inj:t}})();
+ $('fInj').value=hm(cur.inj);
+ $('dt').textContent=c?`עריכת פצוע ${c.tag||c.n}`:`פצוע חדש · ${nextN}`;
+ $('fTag').value=cur.tag||'';$('fName').value=cur.name||'';$('fMech').value=cur.mech||'';$('fMeans').value=cur.means||'';$('fDest').value=cur.dest||'';$('fLeft').value=cur.out||'';$('fNote').value=cur.note||'';$('fAct').value='';for(const x of ['vSys','vDia','vPulse','vSat','vCo2','vGcs']){$(x).value='';$(x).classList.remove('bad')}
+ $('delBtn').style.display=c?'':'none';$('cfm').classList.remove('on');painReset();
+ paintDlg();dlg.showModal();dlg.scrollTop=0;tabMark(0);
+}
+function collect(){const iv=$('fInj').value;if(iv&&iv!==hm(cur.inj))cur.inj=timeFrom(iv);Object.assign(cur,{tag:$('fTag').value.trim(),name:$('fName').value.trim(),mech:$('fMech').value.trim(),means:$('fMeans').value,dest:$('fDest').value.trim(),out:$('fLeft').value,note:$('fNote').value.trim()})}
+function commit(){collect();if(!meta.start){meta.start=cur.at;saveMeta()}saveCas(cur);dlg.close()}
+$('handBtn').addEventListener('click',()=>{cur.hand=cur.hand?'':hm(Date.now());paintDlg()});
+if(window.Android&&Android.getSrc){
+ $('updBtn').hidden=false;
+ $('updBtn').addEventListener('click',()=>{$('updVer').textContent='גרסה מותקנת: '+Android.build();$('updSrc').value=Android.getSrc();$('updDlg').showModal()});
+ $('updGo').addEventListener('click',()=>{Android.setSrc($('updSrc').value.trim());Android.checkUpdate();$('updDlg').close()});
+}
+const TABS=[['פרטים','#trp'],['גוף','#bodyB'],['X','section[data-s="X"]'],['C','section[data-s="C"]'],['בדיקות','section[data-s="C"] .vit'],['פרוצדורות','section[data-s="C"] .sub'],['A','section[data-s="A"]'],['R','section[data-s="R"]'],['E','section[data-s="E"]'],['תרופות','#frm [data-a="שיכוך כאבים"]'],['פינוי','#handBtn']];
+$('tabs').innerHTML=TABS.map((t,i)=>`<button type="button" data-tab="${i}">${t[0]}</button>`).join('');
+const tabEl=i=>document.querySelector(TABS[i][1]);
+const tabMark=i=>{for(const b of $('tabs').children)b.setAttribute('aria-current',+b.dataset.tab===i)};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const i=+b.dataset.tab,el=tabEl(i);if(!el)return;
+ const y=i===0?0:el.getBoundingClientRect().top-dlg.getBoundingClientRect().top+dlg.scrollTop-dlg.querySelector('.dh').offsetHeight-10;
+ dlg.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+ if(TABS[i][0]==='תרופות'&&$('pain').hidden)el.click();
+ tabMark(i);tabLock=Date.now()});
+let tabRaf=0,tabLock=0;
+dlg.addEventListener('scroll',()=>{if(tabRaf||Date.now()-tabLock<900)return;tabRaf=requestAnimationFrame(()=>{tabRaf=0;const top=dlg.querySelector('.dh').getBoundingClientRect().bottom+20;let cur=0;
+ for(let i=0;i<TABS.length;i++){const el=tabEl(i);if(el&&el.getBoundingClientRect().top<=top)cur=i}tabMark(cur)})});
+const DTYPES=['שריפה','קריסת מבנה','נפילת טיל','ירי','הדף'];
+const CONS=['הכרה מלאה','מעורפל הכרה','מחוסר הכרה'];
+$('cons').innerHTML=CONS.map(x=>`<button type="button" data-c="${x}">${x}</button>`).join('');
+$('cons').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cur.cons=cur.cons===b.dataset.c?'':b.dataset.c;paintDlg()}});
+$('trp').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){cur.tri=b.dataset.t;paintDlg()}});
+let drug=null;
+const qBtn=a=>document.querySelector(`#frm [data-a="${a}"]`);
+function painReset(){limbReset();drug=null;$('pain').hidden=true;$('doseRow').hidden=true;$('otherRow').hidden=true;$('fDrug').value='';$('fDrug').classList.remove('bad');$('fUnit').value='מ״ג';$('doseUnit').textContent='מ״ג';$('fDose').value='';$('fDose').classList.remove('bad');for(const b of $('painOpts').children)b.setAttribute('aria-pressed','false');qBtn('שיכוך כאבים').setAttribute('aria-expanded','false');fluidReset()}
+let fl=500;
+let limbFor='';const LIMBED=['חסם עורקים','תחבושת לחץ','המרת חסם עורקים'];
+function limbReset(){limbFor='';$('limb').hidden=true;for(const x of LIMBED)qBtn(x).setAttribute('aria-expanded','false')}
+$('limbOpts').addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(!b||!limbFor)return;const lb=b.dataset.lb,act={a:`${limbFor} – ${lb}`,t:Date.now(),sec:'X'};
+ if(limbFor==='חסם עורקים'){act.tq=1;act.limb=lb}
+ if(limbFor==='המרת חסם עורקים'){const q=cur.acts.find(x=>x.tq&&!x.off&&x.limb===lb);if(q)q.off=act.t}
+ cur.acts.push(act);painReset();paintDlg()});
+let flT='';
+const paintFt=()=>{for(const b of $('flType').children)b.setAttribute('aria-pressed',b.dataset.ft===flT)};
+$('flType').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){flT=b.dataset.ft;$('flType').classList.remove('bad');paintFt()}});
+function fluidReset(){fl=500;flT='';paintFt();$('flType').classList.remove('bad');$('flVal').textContent='500 מ״ל';$('fluid').hidden=true;qBtn('עירוי').setAttribute('aria-expanded','false')}
+const flSet=d=>{fl=Math.max(500,fl+d);$('flVal').textContent=fl+' מ״ל'};
+$('flMinus').addEventListener('click',()=>flSet(-500));
+$('flPlus').addEventListener('click',()=>flSet(500));
+$('flAdd').addEventListener('click',()=>{if(!flT){$('flType').classList.add('bad');return}cur.acts.push({a:`עירוי ${flT} ${fl} מ״ל`,t:Date.now(),drug:flT,ml:fl,sec:'C'});painReset();paintDlg()});
+let drugUnit='מ״ג';
+const paintMeds=()=>{$('painOpts').innerHTML=SET.meds.filter(m=>m.n).map(m=>`<button type="button" data-p="${SET.meds.indexOf(m)}">${esc(m.n)}</button>`).join('')+'<button type="button" data-p="אחר">תרופה אחרת</button>'};
+paintMeds();
+$('painOpts').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p,m=p==='אחר'?null:SET.meds[+p];
+ if(m&&!m.unit){cur.acts.push({a:m.n,t:Date.now(),drug:m.n,sec:'E'});painReset();paintDlg();return}
+ drug=m?m.n:'אחר';drugUnit=m?m.unit:'';for(const x of $('painOpts').children)x.setAttribute('aria-pressed',x===b);$('doseRow').hidden=false;$('otherRow').hidden=!!m;$('doseUnit').textContent=m?m.unit:$('fUnit').value;$('fDose').placeholder=m?`כמה ${m.n} ניתן?`:'כמה ניתן?';(m?$('fDose'):$('fDrug')).focus()});
+$('fUnit').addEventListener('change',()=>$('doseUnit').textContent=$('fUnit').value);
+const addDose=()=>{const v=parseFloat(String($('fDose').value).replace(',','.'));if(!drug||!(v>0)){$('fDose').classList.add('bad');$('fDose').focus();return}
+ if(drug==='אחר'){const nm=$('fDrug').value.trim();if(!nm){$('fDrug').classList.add('bad');$('fDrug').focus();return}const un=$('fUnit').value;cur.acts.push({a:`${nm} ${v} ${un}`,t:Date.now(),drug:nm,q:v,unit:un,sec:'E'});painReset();paintDlg();return}
+ cur.acts.push(drugUnit==='מ״ג'?{a:`${drug} ${v} מ״ג`,t:Date.now(),drug,mg:v,sec:'E'}:{a:`${drug} ${v} ${drugUnit}`,t:Date.now(),drug,q:v,unit:drugUnit,sec:'E'});painReset();paintDlg()};
+$('doseAdd').addEventListener('click',addDose);
+$('fDose').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addDose()}});
+const addFree=()=>{const v=$('fAct').value.trim();if(v){cur.acts.push({a:v,t:Date.now(),sec:'E'});$('fAct').value='';paintDlg()}};
+$('addAct').addEventListener('click',addFree);
+$('fAct').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addFree()}});
+$('frm').addEventListener('input',e=>e.target.classList.remove('bad'));
+$('frm').addEventListener('click',e=>{
+ const sec=(e.target.closest('section[data-s]')||{dataset:{}}).dataset.s;
+ const a=e.target.closest('[data-a]'),pr=e.target.closest('[data-pr]'),au=e.target.closest('[data-au]'),v=e.target.closest('[data-v]'),r=e.target.closest('.chips [data-r]');
+ const tq=e.target.closest('[data-tqoff]');
+ if(tq){const q=cur.acts[+tq.dataset.tqoff],t=Date.now();q.off=t;cur.acts.push({a:'שחרור חסם עורקים – '+q.limb,t,sec:'X'});paintDlg();return}
+ if(r){openAct(+r.dataset.r);return}
+ if(a){
+  if(a.dataset.a==='עירוי'){const show=$('fluid').hidden;painReset();$('fluid').hidden=!show;a.setAttribute('aria-expanded',show);return}
+  if(a.dataset.a==='שיכוך כאבים'){const show=$('pain').hidden;painReset();$('pain').hidden=!show;a.setAttribute('aria-expanded',show);return}
+  if(LIMBED.includes(a.dataset.a)){const same=limbFor===a.dataset.a&&!$('limb').hidden;painReset();if(!same){limbFor=a.dataset.a;$('limbT').textContent=`${limbFor} – באיזו גפה?`;$('limb').hidden=false;a.setAttribute('aria-expanded','true')}return}
+  if(a.dataset.a==='פלזמה'){cur.acts.push({a:'פלזמה',t:Date.now(),sec:'C',drug:'פלזמה',u:1});paintDlg();return}
+  cur.acts.push({a:a.dataset.a,t:Date.now(),sec});paintDlg();return}
+ if(pr){cur.acts.push({a:pr.dataset.pr,t:Date.now(),proc:1,sec});paintDlg();return}
+ if(au){cur.acts.push({a:'האזנה: '+au.dataset.au,t:Date.now(),vit:1,sec});paintDlg();return}
+ if(v){
+  const n=id=>{const x=parseFloat($(id).value);return x>0?x:null},bad=id=>{$(id).classList.add('bad');$(id).focus()};
+  let txt='',vk={};
+  if(v.dataset.v==='bp'){const s=n('vSys'),d=n('vDia');if(!s)return bad('vSys');txt=`ל״ד ${s}${d?'/'+d:''}`;vk={k:'bp',v:s,v2:d};$('vSys').value='';$('vDia').value=''}
+  if(v.dataset.v==='pulse'){const s=n('vPulse');if(!s)return bad('vPulse');txt=`דופק ${s}`;vk={k:'pulse',v:s};$('vPulse').value=''}
+  if(v.dataset.v==='sat'){const s=n('vSat');if(!s||s>100)return bad('vSat');txt=`סטורציה ${s}%`;vk={k:'sat',v:s};$('vSat').value=''}
+  if(v.dataset.v==='co2'){const s=n('vCo2');if(!s)return bad('vCo2');txt=`קפנוגרפיה ${s} mmHg`;vk={k:'co2',v:s};$('vCo2').value=''}
+  if(v.dataset.v==='gcs'){const s=$('vGcs').value;if(!s)return bad('vGcs');txt=`GCS ${s}`;vk={k:'gcs',v:+s};$('vGcs').value=''}
+  cur.acts.push({a:txt,t:Date.now(),vit:1,sec,...vk});paintDlg()}
+});
+$('frm').addEventListener('submit',e=>{e.preventDefault();commit()});
+$('evNow').addEventListener('click',()=>{collect();openEvac(cur,true)});
+$('delBtn').addEventListener('click',()=>$('cfm').classList.add('on'));
+function sumText(c){
+ norm(c);const L=[`סיכום פצוע ${c.tag||c.n} – ${T[c.tri]} (${C[c.tri]})`];
+ if(c.name)L.push('שם / מ.א: '+c.name);if(c.cons)L.push('הכרה: '+c.cons);
+ L.push(`שעת פציעה: ${hm(c.inj)} (לפני ${Math.round((Date.now()-c.inj)/60000)} דק׳)`);
+ if(c.mech)L.push('מנגנון: '+c.mech);if(c.marks.length)L.push('פגיעות: '+marksTxt(c));
+ if(tqs(c).length)L.push('חסמי עורקים: '+tqTxt(c));
+ for(const x of SECS){const A=(c.acts||[]).filter(a=>secOf(a)===x&&!a.vit&&!a.tq);if(A.length)L.push(`${x}: `+aTxt(A))}
+ if(vits(c).length)L.push('בדיקות: '+aTxt(vits(c)));
+ if(tot(c))L.push(tot(c));
+ L.push('פינוי: '+(c.hand?'הועבר לצוות חובר '+c.hand:c.out?`${c.means||''} ← ${c.dest||'—'} · יצא ${c.out}`:'ממתין'));
+ if(c.note)L.push('הערות: '+c.note);return L.join('\n')}
+$('sumBtn').addEventListener('click',()=>{collect();$('repH').textContent='סיכום פצוע '+(cur.tag||cur.n);$('repTxt').value=sumText(cur);$('rep').showModal()});
+$('delNo').addEventListener('click',()=>$('cfm').classList.remove('on'));
+$('delYes').addEventListener('click',()=>{delCas(cur.id);dlg.close()});
+$('addBtn').addEventListener('click',()=>{if(!Object.keys(cas).length&&!meta.start)openNew(true);else if(!(meta.name||'').trim())openNew(true,true);else open(null)});
+$('list').addEventListener('click',e=>{
+ const ed=e.target.closest('[data-e]'),o=e.target.closest('[data-o]');
+ if(ed)open(cas[ed.dataset.e]);
+ if(o)openEvac(cas[o.dataset.o],false);
+ const h=e.target.closest('[data-h]');if(h){const c={...cas[h.dataset.h],hand:hm(Date.now())};if(!meta.start){meta.start=c.at;saveMeta()}saveCas(c)}
+});
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]'))e.target.closest('dialog').close()});
+
+// report
+function report(){
+ const all=list(),cnt=t=>all.filter(c=>c.tri===t).length,out=all.filter(c=>c.out&&!c.hand).length;
+ const m=meta.start?Math.floor(((meta.end||Date.now())-meta.start)/60000):0;
+ const L=[`דיווח אר״ן${meta.name?' — '+meta.name:''} · ${hm(Date.now())}`,
+ descOf(meta)?'מתאר האירוע: '+descOf(meta):'',
+ meta.start?`זמן מתחילת האירוע: ${m} דק׳ (מ־${hm(meta.start)})${meta.end?' · האירוע הסתיים '+hm(meta.end):''}`:'',
+ `סך נפגעים: ${all.length} — דחוף ${cnt('u')}, בינוני ${cnt('d')}, קל ${cnt('m')}, חלל ${cnt('x')}`,
+ `פונו: ${out} · הועברו לצוות חובר: ${all.filter(c=>c.hand).length} · ממתינים בזירה: ${all.filter(c=>!c.out&&!c.hand).length} (מתוכם דחופים: ${all.filter(c=>!c.out&&!c.hand&&c.tri==='u').length})`,
+ `סד״כ רפואי: רופאים ${meta.doc||0}, פרמדיקים ${meta.para||0}, חובשים ${meta.med||0}`,
+ `יכולת פינוי: לבן ${meta.white||0}, אט״ן ${meta.atan||0}, אווירי ${meta.air||0}${meta.eta?' · תגבורת: '+meta.eta:''}`,'','— פירוט —'];
+ for(const c of all)L.push(`${c.tag||c.n} | ${T[c.tri]} | ${c.name||'לא מזוהה'}${c.cons?' | '+c.cons:''}${descOf(c)?' | '+descOf(c):''}${c.mech?' | '+c.mech:''}${c.marks.length?' | פגיעות: '+marksTxt(c):''}${tqs(c).length?' | '+tqTxt(c):''}${acts(c).filter(a=>!a.tq).length? ' | פעולות: '+aTxt(acts(c).filter(a=>!a.tq))+(tot(c)?' ('+tot(c)+')':''):''}${procs(c).length?' | פרוצדורות: '+aTxt(procs(c)):''}${vits(c).length?' | בדיקות: '+aTxt(vits(c)):''} | ${c.hand?`הועבר לצוות חובר ${c.hand}`:c.out?`פונה ${c.means||''} ← ${c.dest||'—'} ${c.out}`:'ממתין'+(c.means||c.dest?` (${c.means||''} ← ${c.dest||'—'})`:'')}`);
+ return L.filter((l,i)=>l!==''||i>5).join('\n');
+}
+$('repBtn').addEventListener('click',()=>{$('repH').textContent='דיווח לממונה';$('repTxt').value=report();$('rep').showModal()});
+if(window.Android){$('copyBtn').insertAdjacentHTML('afterend','<button id="shareBtn">שיתוף (וואטסאפ וכו׳)</button>');$('shareBtn').addEventListener('click',()=>Android.share($('repTxt').value))}
+window.arnBack=()=>{const ds=document.querySelectorAll('dialog[open]'),d=ds[ds.length-1];if(d){d.close();return true}if(filt){filt=null;render();return true}return false};
+$('copyBtn').addEventListener('click',async e=>{if(window.Android){Android.copy($('repTxt').value);e.target.textContent='הועתק ✓';setTimeout(()=>e.target.textContent='העתקה',2000);return}try{await navigator.clipboard.writeText($('repTxt').value);e.target.textContent='הועתק ✓'}catch(_){$('repTxt').select();e.target.textContent='סמנו והעתיקו ידנית'}setTimeout(()=>e.target.textContent='העתקה',2000)});
+function resetAll(){
+ const ids=Object.keys(cas);cas={};meta={name:'',start:null,end:null,doc:0,para:0,med:0,white:0,atan:0,air:0,eta:''};filt=null;
+ lsSave();render();if(db){ids.forEach(id=>db.doc('casualties/'+id).delete().catch(err));db.doc('meta/status').set({...meta}).catch(err)}
+}
+
+// evacuation picker
+const MEANS=['מסוק','אט״ן','אמבולנס לבן','רב','קפס','רכב','רכב מנהלתי','עצמאי'];
+let evC=null,evFromEdit=false,evSel='';
+$('evm').innerHTML=MEANS.map(m=>`<button type="button" data-m="${m}">${m}</button>`).join('');
+const paintEv=()=>{for(const b of $('evm').children)b.setAttribute('aria-pressed',b.dataset.m===evSel)};
+function openEvac(c,fromEdit){evC=c;evFromEdit=fromEdit;evSel=c.means||'';$('evT').textContent=`פינוי פצוע ${c.tag||c.n}`;$('evDest').value=c.dest||'';$('evTime').value=c.out||hm(Date.now());$('evm').classList.remove('bad');paintEv();$('evDlg').showModal()}
+$('evm').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){evSel=b.dataset.m;$('evm').classList.remove('bad');paintEv()}});
+$('evOk').addEventListener('click',()=>{
+ if(!evSel){$('evm').classList.add('bad');return}
+ const c={...evC,means:evSel,dest:$('evDest').value.trim(),out:$('evTime').value||hm(Date.now())};
+ if(!meta.start){meta.start=c.at;saveMeta()}
+ saveCas(c);$('evDlg').close();if(evFromEdit)dlg.close();
+});
+
+// end of event table
+const COLS=['מס״ד / תג','שם / מ.א','דחיפות','שעת פציעה','מצב הכרה','מנגנון ומיקום פציעה','מיקום פגיעות','חסמי עורקים','פעולות שבוצעו','פרוצדורות','בדיקות','סה״כ תרופות ונוזלים','אמצעי פינוי','יעד פינוי','שעת יציאה','העברה לצוות חובר','נקלט','הערות'];
+const rowVals=c=>[c.tag||c.n,c.name||'לא מזוהה',T[c.tri],hm(c.inj||c.at),c.cons||'',c.mech||'',marksTxt(norm(c)),tqTxt(c),aTxt(acts(c).filter(a=>!a.tq)),aTxt(procs(c)),aTxt(vits(c)),tot(c).replace('סה״כ: ',''),c.means||'',c.dest||'',c.out||(c.hand?'':'ממתין'),c.hand||'',hm(c.at),c.note||''];
+function renderEnd(){
+ const all=list(),cnt=t=>all.filter(c=>c.tri===t).length,out=all.filter(c=>c.out).length;
+ $('endSt').textContent=meta.end?`האירוע הסתיים ב־${hm(meta.end)}`+(meta.start?` · משך ${Math.floor((meta.end-meta.start)/60000)} דק׳`:''):'האירוע עדיין פעיל';
+ $('endGo').hidden=!!meta.end;$('endUndo').hidden=!meta.end;
+ $('endSum').textContent=`${meta.name?meta.name+' · ':''}${descOf(meta)?descOf(meta)+' · ':''}סך נפגעים ${all.length} — דחוף ${cnt('u')}, בינוני ${cnt('d')}, קל ${cnt('m')}, חלל ${cnt('x')} · פונו ${all.filter(c=>c.out&&!c.hand).length}, הועברו לצוות חובר ${all.filter(c=>c.hand).length}, ממתינים ${all.filter(c=>!c.out&&!c.hand).length}`;
+ $('endTbl').innerHTML=`<thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${all.length?all.map(c=>`<tr>${rowVals(c).map((v,i)=>`<td data-l="${COLS[i]}">${i===2?`<span class="bd ${c.tri}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${COLS.length}">אין נפגעים רשומים</td></tr>`}</tbody>`;
+}
+const tsv=()=>[COLS,...list().map(rowVals)].map(r=>r.map(v=>String(v).replace(/[\t\n]+/g,' ')).join('\t')).join('\n');
+async function copyText(t,btn,lbl){
+ try{if(window.Android)Android.copy(t);else await navigator.clipboard.writeText(t);btn.textContent='הועתק ✓'}catch(_){btn.textContent='ההעתקה נחסמה'}
+ setTimeout(()=>btn.textContent=lbl,2000);
+}
+$('endBtn').addEventListener('click',()=>{renderEnd();$('endDlg').showModal()});
+$('endGo').addEventListener('click',()=>{meta.end=Date.now();archive();saveMeta();renderEnd();$('endSt').textContent+=' · נשמר ביומן האירועים ✓'});
+$('endUndo').addEventListener('click',()=>{meta.end=null;saveMeta();renderEnd()});
+$('endCopy').addEventListener('click',e=>copyText(tsv(),e.target,'העתקת הטבלה (לאקסל)'));
+if(window.Android){$('endCopy').insertAdjacentHTML('afterend','<button type="button" id="endShare">שיתוף הדיווח</button>');$('endShare').addEventListener('click',()=>Android.share(report()))}
+
+// settings
+function paintSet(){
+ $('sTq').value=SET.tqMin;$('sVit').value=SET.vitMin;
+ $('sMeds').innerHTML=SET.meds.map((m,i)=>`<div class="medrow"><input data-mi="${i}" data-f="n" value="${esc(m.n)}" placeholder="שם" aria-label="שם תרופה"><input data-mi="${i}" data-f="unit" value="${esc(m.unit)}" list="units" placeholder="יחידה" aria-label="יחידת מידה"><button type="button" data-md="${i}" aria-label="מחיקה">✕</button></div>`).join('');
+}
+document.body.insertAdjacentHTML('beforeend','<datalist id="units"><option value="מ״ג"><option value="מק״ג"><option value="גרם"><option value="מ״ל"><option value="יחידות"></datalist>');
+$('setBtn').addEventListener('click',()=>{paintSet();$('setDlg').showModal()});
+$('sTq').addEventListener('change',e=>{SET.tqMin=Math.max(31,+e.target.value||120);setSave();render()});
+$('sVit').addEventListener('change',e=>{SET.vitMin=Math.max(1,+e.target.value||15);setSave();render()});
+$('sMeds').addEventListener('input',e=>{const x=e.target.closest('[data-mi]');if(!x)return;SET.meds[+x.dataset.mi][x.dataset.f]=x.value.trim();setSave();paintMeds()});
+$('sMeds').addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;SET.meds.splice(+b.dataset.md,1);setSave();paintMeds();paintSet()});
+$('sMedAdd').addEventListener('click',()=>{SET.meds.push({n:'',unit:'מ״ג'});setSave();paintSet();$('sMeds').lastElementChild.querySelector('input').focus()});
+$('sMedDef').addEventListener('click',()=>{SET.meds=DEF_MEDS.map(m=>({...m}));setSave();paintMeds();paintSet();toast('רשימת התרופות שוחזרה')});
+const backup=()=>JSON.stringify({app:'arn',v:1,at:Date.now(),cas,meta,log,set:SET});
+$('bkOut').addEventListener('click',()=>{
+ if(window.Android){Android.share(backup());return}
+ const d=new Date(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));
+ a.download=`arn-backup-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;document.body.appendChild(a);a.click();a.remove();toast('קובץ הגיבוי ירד')});
+let bkArm=0;
+$('bkGo').addEventListener('click',e=>{
+ let d;try{d=JSON.parse($('bkIn').value.trim());if(d.app!=='arn'||typeof d.cas!=='object')throw 0}catch(_){toast('טקסט הגיבוי לא תקין',true);return}
+ if(Date.now()-bkArm>4000){bkArm=Date.now();e.target.textContent=`לחיצה נוספת תחליף את הנתונים (${Object.keys(d.cas).length} פצועים, ${Object.keys(d.log||{}).length} אירועים ביומן)`;setTimeout(()=>e.target.textContent='שחזור מגיבוי (מחליף את הנתונים הנוכחיים)',4000);return}
+ cas=d.cas||{};meta=Object.assign({name:'',start:null,end:null,doc:0,para:0,med:0,white:0,atan:0,air:0,eta:''},d.meta||{});log=d.log||{};if(d.set)SET=Object.assign(SET,d.set);
+ lsSave();lgSave();setSave();paintMeds();render();if(db){Object.values(cas).forEach(c=>db.doc('casualties/'+c.id).set(c).catch(err));db.doc('meta/status').set({...meta}).catch(err)}
+ $('bkIn').value='';$('setDlg').close();toast('הגיבוי שוחזר')});
+
+// events log
+let log={};const LG='arn-log';
+try{log=JSON.parse(localStorage.getItem(LG)||'{}')||{}}catch(e){}
+const lgSave=()=>{try{localStorage.setItem(LG,JSON.stringify(log))}catch(e){}};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const dmy=d=>{d=new Date(d);return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()};
+function archive(){
+ if(!meta.eid)meta.eid=newId();
+ if(!meta.end)meta.end=Date.now();
+ const arr=list();
+ const e={id:meta.eid,loc:(meta.name||'').trim()||'ללא מיקום',desc:descOf(meta),start:meta.start||(arr.length?Math.min(...arr.map(c=>c.at)):meta.end),end:meta.end,doc:meta.doc||0,para:meta.para||0,med:meta.med||0,white:meta.white||0,atan:meta.atan||0,air:meta.air||0,cas:arr};
+ log[e.id]=e;lgSave();if(db)db.doc('events/'+e.id).set(e).catch(err);
+}
+const tblHTML=arr=>`<thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${arr.length?arr.map(c=>`<tr>${rowVals(c).map((v,i)=>`<td data-l="${COLS[i]}">${i===2?`<span class="bd ${esc(c.tri)}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${COLS.length}">אין נפגעים רשומים</td></tr>`}</tbody>`;
+const tsvOf=arr=>[COLS,...arr.map(rowVals)].map(r=>r.map(v=>String(v).replace(/[\t\n]+/g,' ')).join('\t')).join('\n');
+function renderLog(){
+ const L=Object.values(log).sort((a,b)=>b.end-a.end);
+ $('logList').innerHTML=L.length?L.map(e=>{const cs=e.cas||[],cnt=t=>cs.filter(c=>c.tri===t).length,id=esc(e.id);
+  return `<div class="lg"><details><summary><b>${esc(e.loc)}</b>${e.desc?`<span>${esc(e.desc)}</span>`:''}<span>${dmy(e.start)} · ${hm(e.start)}–${hm(e.end)} · ${cs.length} נפגעים (דחוף ${cnt('u')}, בינוני ${cnt('d')}, קל ${cnt('m')}, חלל ${cnt('x')})</span></summary>
+  <p class="k">סד״כ רפואי: רופאים ${+e.doc||0}, פרמדיקים ${+e.para||0}, חובשים ${+e.med||0} · יכולת פינוי: לבן ${+e.white||0}, אט״ן ${+e.atan||0}, אווירי ${+e.air||0}</p>
+  <div class="scroll"><table class="et">${tblHTML(cs)}</table></div>
+  <div class="lb"><button type="button" data-lc="${id}">העתקת הטבלה (לאקסל)</button></div></details><label class="sld"><span>החליקו שמאלה למחיקה ←</span><input type="range" min="0" max="100" value="0" data-ls="${id}" aria-label="החלקה למחיקת האירוע מהיומן"></label></div>`}).join('')
+  :'<p class="k">היומן ריק. אירוע נשמר כאן כשלוחצים “סיום האירוע” או כשפותחים אירוע חדש.</p>';
+}
+$('logBtn').addEventListener('click',()=>{renderLog();$('logDlg').showModal()});
+const delEv=id=>{delete log[id];lgSave();if(db)db.doc('events/'+id).delete().catch(err);renderLog()};
+$('logList').addEventListener('change',e=>{const r=e.target.closest('[data-ls]');if(!r)return;if(+r.value>=92)delEv(r.dataset.ls);else r.value=0});
+$('logList').addEventListener('pointerup',e=>{const r=e.target.closest('[data-ls]');if(r&&+r.value<92)setTimeout(()=>{if(r.isConnected&&+r.value<92)r.value=0},50)});
+$('logList').addEventListener('click',e=>{
+ const c=e.target.closest('[data-lc]'),d=e.target.closest('[data-ld]'),y=e.target.closest('[data-ly]');
+ if(c){const ev=log[c.dataset.lc];if(ev)copyText(tsvOf(ev.cas||[]),c,'העתקת הטבלה (לאקסל)')}
+ if(d){const q=[...$('logList').querySelectorAll('[data-lq]')].find(x=>x.dataset.lq===d.dataset.ld);if(q)q.classList.add('on')}
+ if(y){const id=y.dataset.ly;delete log[id];lgSave();if(db)db.doc('events/'+id).delete().catch(err);renderLog()}
+});
+
+// new event (location required)
+let pendAdd=false,locOnly=false,nSel=[];
+$('ndtype').innerHTML=DTYPES.map(x=>`<button type="button" data-ndt="${x}">${x}</button>`).join('');
+const paintN=()=>{for(const b of $('ndtype').children)b.setAttribute('aria-pressed',nSel.includes(b.dataset.ndt))};
+$('ndtype').addEventListener('click',e=>{const b=e.target.closest('[data-ndt]');if(!b)return;const i=nSel.indexOf(b.dataset.ndt);if(i<0)nSel.push(b.dataset.ndt);else nSel.splice(i,1);paintN()});
+$('evEdit').addEventListener('click',()=>{if(!Object.keys(cas).length&&!meta.start)openNew(false);else openNew(false,true)});
+function openNew(add,onlyLoc){
+ pendAdd=!!add;locOnly=!!onlyLoc;
+ const has=Object.keys(cas).length||meta.start;
+ $('newT').textContent=locOnly?'פרטי האירוע':'אירוע חדש';
+ $('newWarn').textContent=locOnly?((meta.name||'').trim()?'':'יש להזין מיקום לאירוע לפני שממשיכים.'):has?`האירוע הנוכחי${meta.name?' ('+meta.name+')':''} יישמר ביומן האירועים וינוקה מהמסך.`:'';
+ $('newLoc').value=locOnly?(meta.name||''):'';$('newLoc').classList.remove('bad');nSel=locOnly?[...(meta.dtype||[])]:[];$('newDesc').value=locOnly?(meta.desc||''):'';paintN();$('newGo').textContent=locOnly?'שמירה':'פתיחת אירוע';
+ $('newDlg').showModal();$('newLoc').focus();
+}
+$('newBtn').addEventListener('click',()=>openNew(false));
+$('newLoc').addEventListener('input',()=>$('newLoc').classList.remove('bad'));
+$('newFrm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const loc=$('newLoc').value.trim();
+ if(!loc){$('newLoc').classList.add('bad');$('newLoc').focus();return}
+ const dt=[...nSel],ds=$('newDesc').value.trim();
+ if(locOnly){meta.name=loc;meta.dtype=dt;meta.desc=ds;saveMeta()}
+ else{if(Object.keys(cas).length||meta.start)archive();resetAll();meta.name=loc;meta.dtype=dt;meta.desc=ds;meta.start=Date.now();meta.eid=newId();saveMeta()}
+ $('newDlg').close();if(pendAdd)open(null);
+});
+
+render();
+$('sync').textContent=window.Android?'נשמר בטלפון (עובד גם בלי קליטה)':'שמירה במכשיר זה';
+(async()=>{
+ try{
+  const d=window.claude&&await window.claude.use('db');
+  if(!d)return;db=d;
+  $('sync').textContent='מתחבר לשמירה משותפת…';
+  db.collection('casualties').onSnapshot(s=>{
+   if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+   const n={};s.docs.forEach(x=>{n[x.id]={...x.data()}});cas=n;lsSave();render();
+   $('sync').textContent='נשמר ומשותף לכל מי שפותח את הדף';
+  },()=>err());
+  db.collection('events').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;const n={};s.docs.forEach(x=>{n[x.id]={...x.data()}});log=n;lgSave();if($('logDlg').open)renderLog()},()=>{});
+  db.doc('meta/status').onSnapshot(s=>{if(s.exists){Object.assign(meta,s.data());lsSave();render()}},()=>{});
+ }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
